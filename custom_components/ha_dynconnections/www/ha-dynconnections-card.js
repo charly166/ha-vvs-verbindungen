@@ -12,6 +12,14 @@
 //   destination_name: "Charlottenplatz"
 //   title: "Nach Hause"   # optional
 //
+// Zweite Karte mit fester Strecke (ohne Standort-Gerät):
+//   type: custom:ha-dynconnections-route-card
+//   origin_id: "5006118"
+//   origin_name: "Hauptbahnhof"
+//   destination_id: "5006075"
+//   destination_name: "Charlottenplatz"
+//   title: "Zur Arbeit"   # optional
+//
 // Laufzeitstatus (gewählte Abfahrtshaltestelle, letzte Suchergebnisse) lebt
 // bewusst nur im Arbeitsspeicher der Karte, nicht persistiert - bleibt beim
 // Neuladen des Dashboards einfach zurückgesetzt.
@@ -296,13 +304,7 @@ class HaDynConnectionsCard extends HTMLElement {
                 <button id="refresh" title="Haltestellen neu laden" ${this._loadingStops ? "disabled" : ""}>⟳</button>
               </span>
             </div>
-            <label>
-              Abfahrt <span class="hint">(leer = jetzt)</span>
-              <input id="departure" type="datetime-local" value="${escapeHtml(this._departureValue)}" />
-            </label>
-            <button id="search" ${this._searching || !this._selectedOriginId ? "disabled" : ""}>
-              ${this._searching ? "Suche läuft…" : "Verbindung suchen"}
-            </button>
+            ${this._renderTimeAndSearch()}
           </div>
           ${this._searchError ? `<p class="error">${escapeHtml(this._searchError)}</p>` : ""}
           ${this._renderTable()}
@@ -333,6 +335,22 @@ class HaDynConnectionsCard extends HTMLElement {
     }
 
     this.shadowRoot.getElementById("refresh").addEventListener("click", () => this._refreshNearbyStops());
+    this._bindSearchAndDetails();
+  }
+
+  _renderTimeAndSearch() {
+    return `
+      <label>
+        Abfahrt <span class="hint">(leer = jetzt)</span>
+        <input id="departure" type="datetime-local" value="${escapeHtml(this._departureValue)}" />
+      </label>
+      <button id="search" ${this._searching || !this._selectedOriginId ? "disabled" : ""}>
+        ${this._searching ? "Suche läuft…" : "Verbindung suchen"}
+      </button>
+    `;
+  }
+
+  _bindSearchAndDetails() {
     this.shadowRoot.getElementById("departure").addEventListener("change", (ev) => {
       this._departureValue = ev.target.value;
     });
@@ -412,6 +430,7 @@ class HaDynConnectionsCard extends HTMLElement {
       .card-content { padding: 16px; font-family: var(--paper-font-body1_-_font-family, inherit); }
       .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
       label, .field { display: flex; flex-direction: column; font-size: 0.85em; color: var(--secondary-text-color); gap: 4px; }
+      .route { margin: 0 0 12px; color: var(--secondary-text-color); }
       .hint { font-weight: normal; font-style: italic; opacity: 0.8; }
       .row { display: flex; gap: 4px; align-items: start; }
       select, input, button { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
@@ -610,12 +629,191 @@ class HaDynConnectionsCardEditor extends HTMLElement {
   }
 }
 
+// Karte mit fest konfigurierter Strecke. Erbt Suche, Zeitwahl und Timetable
+// von der Haupt-Karte; statt Standort-Gerät und Haltestellen-Dropdown steht
+// die Abfahrtshaltestelle in der Konfiguration.
+class HaDynConnectionsRouteCard extends HaDynConnectionsCard {
+  setConfig(config) {
+    const previous = this._config;
+    // Andere Strecke (z.B. in der Vorschau des Karten-Editors): alte
+    // Ergebnisse gehören nicht mehr dazu.
+    if (
+      previous &&
+      (previous.origin_id !== config?.origin_id || previous.destination_id !== config?.destination_id)
+    ) {
+      this._connections = [];
+      this._searchError = null;
+    }
+    this._selectedOriginId = config?.origin_id || null;
+    super.setConfig(config);
+  }
+
+  static getConfigElement() {
+    return document.createElement("ha-dynconnections-route-card-editor");
+  }
+
+  // Beispielstrecke: damit zeigt die Vorschau in der Kartenauswahl die fertige
+  // Karte, und eine neu hinzugefügte Karte funktioniert sofort.
+  static getStubConfig() {
+    return {
+      origin_id: "5006118",
+      origin_name: "Hauptbahnhof",
+      destination_id: "5006075",
+      destination_name: "Charlottenplatz",
+    };
+  }
+
+  _render() {
+    if (!this._hass || !this._config) {
+      return;
+    }
+
+    if (!this._config.origin_id || !this._config.destination_id) {
+      this.shadowRoot.innerHTML = `
+        <style>${HaDynConnectionsCard._styles()}</style>
+        <ha-card>
+          <div class="card-content">
+            <p class="empty">Bitte im Karten-Editor eine Start- und eine Zielhaltestelle wählen (Dashboard bearbeiten → Karte bearbeiten).</p>
+          </div>
+        </ha-card>
+      `;
+      return;
+    }
+
+    const originName = this._config.origin_name || "?";
+    const destinationName = this._config.destination_name || "?";
+    const title = this._config.title || `${originName} → ${destinationName}`;
+
+    this.shadowRoot.innerHTML = `
+      <style>${HaDynConnectionsCard._styles()}</style>
+      <ha-card>
+        <div class="header">${escapeHtml(title)}</div>
+        <div class="card-content">
+          <p class="route">Von <strong>${escapeHtml(originName)}</strong> nach <strong>${escapeHtml(destinationName)}</strong></p>
+          <div class="controls">
+            ${this._renderTimeAndSearch()}
+          </div>
+          ${this._searchError ? `<p class="error">${escapeHtml(this._searchError)}</p>` : ""}
+          ${this._renderTable()}
+        </div>
+      </ha-card>
+    `;
+
+    this._bindSearchAndDetails();
+  }
+}
+
+// Editor der Strecken-Karte: Start und Ziel werden jeweils per Namenssuche
+// gewählt.
+class HaDynConnectionsRouteCardEditor extends HaDynConnectionsCardEditor {
+  _render() {
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: "open" });
+    }
+    if (!this._hass || !this._config) {
+      return;
+    }
+    this._pickers = this._pickers || { origin: {}, destination: {} };
+    const defaultTitle = `${this._config.origin_name || "..."} → ${this._config.destination_name || "..."}`;
+
+    this.shadowRoot.innerHTML = `
+      <style>${HaDynConnectionsCardEditor._styles()}</style>
+      <div class="form">
+        <label>
+          Titel (optional)
+          <input id="title" type="text" value="${escapeHtml(this._config.title || "")}" placeholder="${escapeHtml(defaultTitle)}" />
+        </label>
+        ${this._renderStopPicker("origin", "Starthaltestelle", "Aktueller Start")}
+        ${this._renderStopPicker("destination", "Zielhaltestelle", "Aktuelles Ziel")}
+      </div>
+    `;
+
+    this.shadowRoot.getElementById("title").addEventListener("change", (ev) => {
+      this._config = { ...this._config, title: ev.target.value };
+      this._emitConfigChanged();
+    });
+
+    ["origin", "destination"].forEach((key) => {
+      const input = this.shadowRoot.getElementById(`${key}_query`);
+      input.addEventListener("input", () => {
+        this._pickers[key].query = input.value;
+      });
+      input.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") this._searchStop(key);
+      });
+      this.shadowRoot.getElementById(`${key}_search`).addEventListener("click", () => this._searchStop(key));
+      this.shadowRoot.querySelectorAll(`#${key}_results li[data-id]`).forEach((li) => {
+        li.addEventListener("click", () => {
+          this._config = { ...this._config, [`${key}_id`]: li.dataset.id, [`${key}_name`]: li.dataset.name };
+          this._pickers[key] = {};
+          this._emitConfigChanged();
+          this._render();
+        });
+      });
+    });
+  }
+
+  _renderStopPicker(key, label, currentLabel) {
+    const { query, results, error } = this._pickers[key];
+    const current = this._config[`${key}_name`];
+    return `
+      <label>
+        ${label}
+        <span class="row">
+          <input id="${key}_query" type="text" placeholder="Haltestelle suchen…" value="${escapeHtml(query || "")}" />
+          <button id="${key}_search">Suchen</button>
+        </span>
+      </label>
+      ${current ? `<p class="current">${currentLabel}: <strong>${escapeHtml(current)}</strong></p>` : ""}
+      ${error ? `<p class="error">${escapeHtml(error)}</p>` : ""}
+      ${
+        results
+          ? `<ul class="results" id="${key}_results">
+              ${results
+                .map(
+                  (stop) =>
+                    `<li data-id="${escapeHtml(stop.id)}" data-name="${escapeHtml(stop.name)}"><span class="stop-name">${escapeHtml(stop.name)}</span> ${modeBadgesHtml(stop.modes)}</li>`
+                )
+                .join("")}
+              ${results.length === 0 ? "<li><em>Keine Treffer</em></li>" : ""}
+            </ul>`
+          : ""
+      }
+    `;
+  }
+
+  async _searchStop(key) {
+    const query = (this._pickers[key].query || "").trim();
+    if (!query) return;
+    this._pickers[key] = { query };
+    this._render();
+    try {
+      const result = await this._hass.connection.sendMessagePromise({
+        type: `${DOMAIN}/search_stops`,
+        query,
+      });
+      this._pickers[key] = { query, results: result.stops || [] };
+    } catch (err) {
+      this._pickers[key] = { query, error: err.message || "Suche fehlgeschlagen." };
+    }
+    this._render();
+  }
+}
+
 customElements.define("ha-dynconnections-card", HaDynConnectionsCard);
 customElements.define("ha-dynconnections-card-editor", HaDynConnectionsCardEditor);
+customElements.define("ha-dynconnections-route-card", HaDynConnectionsRouteCard);
+customElements.define("ha-dynconnections-route-card-editor", HaDynConnectionsRouteCardEditor);
 
 window.customCards = window.customCards || [];
 window.customCards.push({
   type: "ha-dynconnections-card",
   name: "HA DynConnections",
   description: "Zeigt die nächsten Verbindungen von deinem Standort zur konfigurierten Zielhaltestelle.",
+});
+window.customCards.push({
+  type: "ha-dynconnections-route-card",
+  name: "HA DynConnections – feste Strecke",
+  description: "Sucht Verbindungen zwischen einer festen Start- und Zielhaltestelle.",
+  preview: true,
 });

@@ -146,9 +146,19 @@ Ressource (Storage-Modus-Dashboards). Nutzt dein Dashboard den alten
 YAML-Modus, füge das manuell in `ui-lovelace.yaml` ein:
 ```yaml
 resources:
-  - url: /ha_dynconnections/ha-dynconnections-card.js?v=8
+  - url: /ha_dynconnections/ha-dynconnections-card.js?v=9
     type: module
 ```
+
+### Karte mit fester Strecke
+
+Für Strecken, die immer an derselben Haltestelle beginnen, gibt es die zweite
+Karte **"HA DynConnections – feste Strecke"**
+(`type: custom:ha-dynconnections-route-card`). Sie braucht kein
+Standort-Gerät: Im Karten-Editor **Start-** und **Zielhaltestelle** per Name
+suchen und auswählen, optional einen Titel setzen (Standard:
+"`<Start>` → `<Ziel>`"). Die Suche funktioniert wie bei der anderen Karte:
+Zeit leer lassen für "jetzt" oder eine Wunsch-Abfahrtszeit setzen.
 
 ## 3. Nutzung
 

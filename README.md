@@ -134,9 +134,19 @@ setup (storage-mode dashboards). If your dashboard uses legacy YAML mode,
 add this manually to `ui-lovelace.yaml`:
 ```yaml
 resources:
-  - url: /ha_dynconnections/ha-dynconnections-card.js?v=8
+  - url: /ha_dynconnections/ha-dynconnections-card.js?v=9
     type: module
 ```
+
+### Card with a fixed route
+
+For trips that always start at the same stop there is a second card,
+**"HA DynConnections – feste Strecke"**
+(`type: custom:ha-dynconnections-route-card`). It needs no location device:
+in the card editor, search for and pick the **origin** and **destination**
+stops by name and optionally set a title (default:
+"`<origin>` → `<destination>`"). Searching works as in the other card: leave
+the time empty for "now" or set a desired departure time.
 
 ## 3. Usage
 
