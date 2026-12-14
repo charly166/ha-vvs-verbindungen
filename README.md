@@ -18,7 +18,7 @@ A Home Assistant custom integration with its own Lovelace card for dynamic
 public-transport connection lookups: your departure stop is suggested based
 on a smartphone's live location (via the Home Assistant Companion App), your
 destination stop and location device are picked directly in the card's own
-editor, and the actual search for the next 5 connections is triggered by a
+editor, and the actual search for the next 3 connections is triggered by a
 button press – no background polling.
 
 Built with the **Region Stuttgart (VVS)** as the initial target area, using
@@ -43,7 +43,7 @@ its data source.
   (shown as a hint next to the field)
 - **Search button** – connections are only looked up when you actually want
   them, not on a timer
-- **Next 5 connections** rendered directly in the card as a timetable
+- **Next 3 connections** rendered directly in the card as a timetable
   (line with the same colored mode badge as the stop picker, direction,
   departure/arrival with real-time delays, platform, transfers, duration)
 - **Platform changes highlighted**: if the real-time platform differs from
@@ -134,7 +134,7 @@ setup (storage-mode dashboards). If your dashboard uses legacy YAML mode,
 add this manually to `ui-lovelace.yaml`:
 ```yaml
 resources:
-  - url: /ha_dynconnections/ha-dynconnections-card.js?v=9
+  - url: /ha_dynconnections/ha-dynconnections-card.js?v=10
     type: module
 ```
 
@@ -148,13 +148,17 @@ stops by name and optionally set a title (default:
 "`<origin>` → `<destination>`"). Searching works as in the other card: leave
 the time empty for "now" or set a desired departure time.
 
+Connections are shown three at a time; **mehr** ("more") loads three more.
+The **Bus**, **U-Bahn**, **S-Bahn** and **R-Bahn** buttons filter the means of
+transport: all are active (coloured) by default, deselected ones turn grey.
+
 ## 3. Usage
 
 1. The **departure stop** dropdown is populated from your device's current
    location when the card first loads; use the ⟳ button next to it to
    refresh after moving
 2. Optionally set a **desired departure time** (leave empty for "now")
-3. Press **search** – the card shows the next 5 connections
+3. Press **search** – the card shows the next 3 connections
 4. For a connection with a transfer, click the transfer count to expand the
    full itinerary (every leg with its stop, time, and platform)
 

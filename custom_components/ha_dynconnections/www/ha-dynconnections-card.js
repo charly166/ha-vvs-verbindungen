@@ -68,7 +68,7 @@ const MODE_BADGES = {
   stadtbahn: { label: "U", bg: "#0075bf" },
   tram: { label: "T", bg: "#0075bf" },
   bus: { label: "BUS", bg: "#e30613" },
-  zug: { label: "R", bg: "#6e6e6e" },
+  zug: { label: "R", bg: "#7b4ea3" },
   seilbahn: { icon: "mdi:gondola", bg: "#6e6e6e" },
   schiff: { icon: "mdi:ferry", bg: "#0075bf" },
 };
@@ -110,6 +110,15 @@ function lineBadgeHtml(line, product) {
   return modeBadgesHtml([lineModeCategory(line, product)]);
 }
 
+// Abwählbare Verkehrsmittel. Die Schlüssel entsprechen MODE_MOTS in const.py.
+const FILTER_MODES = [
+  { key: "bus", name: "Bus" },
+  { key: "ubahn", name: "U-Bahn" },
+  { key: "sbahn", name: "S-Bahn" },
+  { key: "zug", name: "R-Bahn" },
+];
+const PAGE_SIZE = 3;
+
 class HaDynConnectionsCard extends HTMLElement {
   constructor() {
     super();
@@ -142,6 +151,7 @@ class HaDynConnectionsCard extends HTMLElement {
     this._departureValue = this._departureValue || "";
     this._expandedRows = this._expandedRows || new Set();
     this._originListOpen = this._originListOpen || false;
+    this._modes = this._modes || new Set(FILTER_MODES.map((m) => m.key));
     this._render();
   }
 
@@ -208,36 +218,77 @@ class HaDynConnectionsCard extends HTMLElement {
     }
   }
 
+  // Neue Suche mit den aktuellen Eingaben.
   async _search() {
-    if (!this._selectedOriginId || !this._config.destination_id) {
+    if (!this._selectedOriginId || !this._config.destination_id || !this._modes.size) {
       return;
     }
+    // Bewusst NICHT über new Date(...).toISOString() in UTC umrechnen:
+    // das datetime-local-Feld liefert bereits die vom Nutzer eingegebene
+    // lokale Uhrzeit als reinen "YYYY-MM-DDTHH:MM"-String (ohne
+    // Zeitzone) - genau das erwartet auch die EFA-Schnittstelle für
+    // itdDate/itdTime (lokale VVS-/deutsche Zeit). Eine Umrechnung nach
+    // UTC und zurück als "naive" Zeit hätte hier die Zeitzone doppelt
+    // angewendet (führte bei Sommerzeit zu +2h Versatz).
+    const departure = this._departureValue || undefined;
+    // "mehr" wiederholt genau diese Anfrage mit höherer Anzahl, auch wenn
+    // die Eingaben inzwischen geändert wurden.
+    this._query = {
+      origin_id: this._selectedOriginId,
+      destination_id: this._config.destination_id,
+      ...(departure ? { departure } : {}),
+      modes: FILTER_MODES.map((m) => m.key).filter((key) => this._modes.has(key)),
+    };
+    this._connections = [];
+    this._hasMore = false;
+    this._expandedRows = new Set();
+    await this._load(PAGE_SIZE);
+  }
+
+  async _load(count) {
+    // Antworten überholter Anfragen (z.B. Filter zwischenzeitlich geändert)
+    // werden verworfen.
+    const request = (this._request || 0) + 1;
+    this._request = request;
     this._searching = true;
     this._searchError = null;
     this._render();
     try {
-      // Bewusst NICHT über new Date(...).toISOString() in UTC umrechnen:
-      // das datetime-local-Feld liefert bereits die vom Nutzer eingegebene
-      // lokale Uhrzeit als reinen "YYYY-MM-DDTHH:MM"-String (ohne
-      // Zeitzone) - genau das erwartet auch die EFA-Schnittstelle für
-      // itdDate/itdTime (lokale VVS-/deutsche Zeit). Eine Umrechnung nach
-      // UTC und zurück als "naive" Zeit hätte hier die Zeitzone doppelt
-      // angewendet (führte bei Sommerzeit zu +2h Versatz).
-      const departure = this._departureValue || undefined;
       const result = await this._hass.connection.sendMessagePromise({
         type: `${DOMAIN}/search_journeys`,
-        origin_id: this._selectedOriginId,
-        destination_id: this._config.destination_id,
-        ...(departure ? { departure } : {}),
+        ...this._query,
+        count,
       });
+      if (request !== this._request) return;
       this._connections = result.connections || [];
-      this._expandedRows = new Set();
+      this._hasMore = Boolean(result.has_more);
+      this._count = count;
     } catch (err) {
+      if (request !== this._request) return;
       this._searchError = err.message || "Verbindungssuche fehlgeschlagen.";
-    } finally {
-      this._searching = false;
-      this._render();
     }
+    this._searching = false;
+    this._render();
+  }
+
+  _toggleMode(key) {
+    if (this._modes.has(key)) {
+      this._modes.delete(key);
+    } else {
+      this._modes.add(key);
+    }
+    // Schon gesucht: Ergebnis passend zum neuen Filter neu laden.
+    if (this._query && this._modes.size) {
+      this._search();
+      return;
+    }
+    if (!this._modes.size) {
+      this._request = (this._request || 0) + 1;
+      this._searching = false;
+      this._connections = [];
+      this._hasMore = false;
+    }
+    this._render();
   }
 
   _render() {
@@ -344,9 +395,15 @@ class HaDynConnectionsCard extends HTMLElement {
         Abfahrt <span class="hint">(leer = jetzt)</span>
         <input id="departure" type="datetime-local" value="${escapeHtml(this._departureValue)}" />
       </label>
-      <button id="search" ${this._searching || !this._selectedOriginId ? "disabled" : ""}>
+      <button id="search" ${this._searching || !this._selectedOriginId || !this._modes.size ? "disabled" : ""}>
         ${this._searching ? "Suche läuft…" : "Verbindung suchen"}
       </button>
+      <div class="filters">
+        ${FILTER_MODES.map((m) => {
+          const active = this._modes.has(m.key);
+          return `<button type="button" class="filter${active ? " active" : ""}" data-mode="${m.key}" aria-pressed="${active}" style="${active ? `background:${MODE_BADGES[m.key].bg}` : ""}">${m.name}</button>`;
+        }).join("")}
+      </div>
     `;
   }
 
@@ -355,6 +412,10 @@ class HaDynConnectionsCard extends HTMLElement {
       this._departureValue = ev.target.value;
     });
     this.shadowRoot.getElementById("search").addEventListener("click", () => this._search());
+    this.shadowRoot.querySelectorAll(".filter").forEach((btn) => {
+      btn.addEventListener("click", () => this._toggleMode(btn.dataset.mode));
+    });
+    this.shadowRoot.getElementById("more")?.addEventListener("click", () => this._load(this._count + PAGE_SIZE));
 
     this.shadowRoot.querySelectorAll(".toggle-details").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -370,6 +431,9 @@ class HaDynConnectionsCard extends HTMLElement {
   }
 
   _renderTable() {
+    if (!this._modes.size) {
+      return `<p class="empty">Bitte mindestens ein Verkehrsmittel auswählen.</p>`;
+    }
     if (!this._connections.length) {
       return `<p class="empty">Noch keine Suche gestartet oder keine Verbindungen gefunden.</p>`;
     }
@@ -405,6 +469,7 @@ class HaDynConnectionsCard extends HTMLElement {
         </thead>
         <tbody>${rows}</tbody>
       </table>
+      ${this._hasMore ? `<button id="more" ${this._searching ? "disabled" : ""}>${this._searching ? "Lädt…" : "mehr"}</button>` : ""}
     `;
   }
 
@@ -431,6 +496,10 @@ class HaDynConnectionsCard extends HTMLElement {
       .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
       label, .field { display: flex; flex-direction: column; font-size: 0.85em; color: var(--secondary-text-color); gap: 4px; }
       .route { margin: 0 0 12px; color: var(--secondary-text-color); }
+      .filters { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+      .filter { padding: 4px 12px; border-radius: 14px; font-size: 0.85em; color: #fff; }
+      .filter:not(.active) { background: var(--disabled-color, #bdbdbd); opacity: 0.6; }
+      #more { display: block; margin: 12px auto 0; }
       .hint { font-weight: normal; font-style: italic; opacity: 0.8; }
       .row { display: flex; gap: 4px; align-items: start; }
       select, input, button { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
@@ -642,6 +711,10 @@ class HaDynConnectionsRouteCard extends HaDynConnectionsCard {
       (previous.origin_id !== config?.origin_id || previous.destination_id !== config?.destination_id)
     ) {
       this._connections = [];
+      this._hasMore = false;
+      this._query = null;
+      this._request = (this._request || 0) + 1;
+      this._searching = false;
       this._searchError = null;
     }
     this._selectedOriginId = config?.origin_id || null;

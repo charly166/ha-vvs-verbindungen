@@ -18,7 +18,7 @@ Eine Home-Assistant-Custom-Integration mit eigener Lovelace-Karte für eine
 dynamische ÖPNV-Verbindungsauskunft: die Abfahrtshaltestelle wird anhand des
 Live-Standorts eines Smartphones vorgeschlagen (über die Home Assistant
 Companion App), Zielhaltestelle und Standort-Gerät werden direkt im Editor
-der Karte selbst gewählt, und die eigentliche Suche nach den nächsten 5
+der Karte selbst gewählt, und die eigentliche Suche nach den nächsten 3
 Verbindungen wird per Button-Druck ausgelöst – kein Hintergrund-Polling.
 
 Gebaut mit der **Region Stuttgart (VVS)** als erstem Zielgebiet, als
@@ -45,7 +45,7 @@ selbst nutzt.
   (als Hinweis direkt neben dem Feld angezeigt)
 - **Such-Button** – Verbindungen werden nur abgefragt, wenn du es willst,
   nicht per Timer
-- **Die nächsten 5 Verbindungen** werden direkt in der Karte als Timetable
+- **Die nächsten 3 Verbindungen** werden direkt in der Karte als Timetable
   angezeigt (Linie mit demselben farbigen Verkehrsmittel-Badge wie bei der
   Haltestellenauswahl, Richtung, Abfahrt/Ankunft jeweils mit Echtzeit-
   Verspätung, Gleis, Umstiege, Dauer)
@@ -146,7 +146,7 @@ Ressource (Storage-Modus-Dashboards). Nutzt dein Dashboard den alten
 YAML-Modus, füge das manuell in `ui-lovelace.yaml` ein:
 ```yaml
 resources:
-  - url: /ha_dynconnections/ha-dynconnections-card.js?v=9
+  - url: /ha_dynconnections/ha-dynconnections-card.js?v=10
     type: module
 ```
 
@@ -160,13 +160,17 @@ suchen und auswählen, optional einen Titel setzen (Standard:
 "`<Start>` → `<Ziel>`"). Die Suche funktioniert wie bei der anderen Karte:
 Zeit leer lassen für "jetzt" oder eine Wunsch-Abfahrtszeit setzen.
 
+Verbindungen werden in Dreierschritten angezeigt, **mehr** lädt drei weitere.
+Die Knöpfe **Bus**, **U-Bahn**, **S-Bahn** und **R-Bahn** filtern die
+Verkehrsmittel: standardmäßig sind alle aktiv (farbig), abgewählte werden grau.
+
 ## 3. Nutzung
 
 1. Das Dropdown für die **Abfahrtshaltestelle** wird beim ersten Laden der
    Karte aus dem aktuellen Standort deines Geräts befüllt; über den
    ⟳-Button daneben nach einer Standortänderung aktualisieren
 2. Optional eine **Wunsch-Abfahrtszeit** setzen (leer lassen für "jetzt")
-3. **Suchen** drücken – die Karte zeigt die nächsten 5 Verbindungen
+3. **Suchen** drücken – die Karte zeigt die nächsten 3 Verbindungen
 4. Bei einer Verbindung mit Umstieg auf die Umstiegsanzahl klicken, um die
    vollständige Reiseroute aufzuklappen (jede Etappe mit Haltestelle, Zeit
    und Gleis)

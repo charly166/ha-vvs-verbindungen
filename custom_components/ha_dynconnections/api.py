@@ -140,7 +140,9 @@ class VvsEfaClient:
         return [
             {
                 "id": stop["ref"]["id"],
-                "name": _fix_mojibake(stop.get("object") or stop.get("name")),
+                # "name" enthält den Ort ("Wendlingen (N), Bahnhof"),
+                # "object" nur "Bahnhof".
+                "name": _fix_mojibake(stop.get("name") or stop.get("object")),
                 "modes": _stop_modes(stop.get("modes")),
             }
             for stop in stops
@@ -180,6 +182,7 @@ class VvsEfaClient:
         *,
         departure: datetime | None = None,
         results: int = 5,
+        excluded_mots: tuple[int, ...] = (),
     ) -> list[dict[str, Any]]:
         """Sucht Verbindungen zwischen zwei Haltestellen-IDs."""
         params: dict[str, Any] = {
@@ -194,6 +197,9 @@ class VvsEfaClient:
         if departure is not None:
             params["itdDate"] = departure.strftime("%Y%m%d")
             params["itdTime"] = departure.strftime("%H%M")
+        if excluded_mots:
+            params["excludedMeans"] = "checkbox"
+            params.update({f"exclMOT_{mot}": 1 for mot in excluded_mots})
         data = await self._request("XSLT_TRIP_REQUEST2", params)
         return _as_list(data.get("trips"))
 

@@ -15,7 +15,14 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 
 from .api import VvsEfaClient, VvsEfaError, summarize_journey
-from .const import DEFAULT_NEARBY_DISTANCE, DEFAULT_NEARBY_RESULTS, DOMAIN, JOURNEY_RESULTS
+from .const import (
+    DEFAULT_NEARBY_DISTANCE,
+    DEFAULT_NEARBY_RESULTS,
+    DOMAIN,
+    JOURNEY_RESULTS,
+    MAX_JOURNEY_RESULTS,
+    MODE_MOTS,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -74,6 +81,10 @@ async def ws_nearby_stops(hass: HomeAssistant, connection: websocket_api.ActiveC
         vol.Required("origin_id"): str,
         vol.Required("destination_id"): str,
         vol.Optional("departure"): str,
+        vol.Optional("count", default=JOURNEY_RESULTS): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=MAX_JOURNEY_RESULTS)
+        ),
+        vol.Optional("modes"): [vol.In(list(MODE_MOTS))],
     }
 )
 @websocket_api.async_response
@@ -85,18 +96,37 @@ async def ws_search_journeys(hass: HomeAssistant, connection: websocket_api.Acti
 
     departure = datetime.fromisoformat(msg["departure"]) if msg.get("departure") else None
 
+    count = msg["count"]
+    modes = msg.get("modes")
+    excluded_mots = tuple(
+        mot for mode, mots in MODE_MOTS.items() if modes is not None and mode not in modes for mot in mots
+    )
+
     try:
         journeys = await client.journeys(
             msg["origin_id"],
             msg["destination_id"],
             departure=departure,
-            results=JOURNEY_RESULTS,
+            # Reserve: bei einer Wunschzeit liefert EFA auch frühere Fahrten,
+            # die unten aussortiert werden.
+            results=count + 3,
+            excluded_mots=excluded_mots,
         )
     except VvsEfaError as err:
         connection.send_error(msg["id"], "efa_error", str(err))
         return
 
-    connection.send_result(msg["id"], {"connections": [summarize_journey(j) for j in journeys]})
+    connections = [summarize_journey(j) for j in journeys]
+    if departure is not None:
+        earliest = departure.isoformat()
+        connections = [c for c in connections if not c["departure"] or c["departure"] >= earliest]
+    connection.send_result(
+        msg["id"],
+        {
+            "connections": connections[:count],
+            "has_more": len(connections) >= count and count < MAX_JOURNEY_RESULTS,
+        },
+    )
 
 
 def async_register_commands(hass: HomeAssistant) -> None:
