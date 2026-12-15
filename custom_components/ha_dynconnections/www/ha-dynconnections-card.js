@@ -47,12 +47,28 @@ function delayHtml(minutes) {
   return minutes ? ` <span class="delay">+${minutes}</span>` : "";
 }
 
+// Kurzformen für die Anzeige: Das Verkehrsmittel steckt schon im Badge, und
+// "Gleis"/"Bstg."/"Pos." sagt die Spaltenüberschrift bzw. der Kontext -
+// übrig bleiben "S1" bzw. "12".
+function shortLine(line, product) {
+  if (!line) return "-";
+  const name = String(line);
+  if (product && name.toLowerCase().startsWith(`${product.toLowerCase()} `)) {
+    return name.slice(product.length + 1).trim() || name;
+  }
+  return name.replace(/^(S-Bahn|R-Bahn|Stadtbahn|U-Bahn|Nachtbus|Bus|Zug|Tram)\s+(?=\S)/i, "");
+}
+
+function shortPlatform(platform) {
+  return String(platform).replace(/^(Gleis|Bstg\.?|Bussteig|Pos\.?|Steig)\s*(?=\S)/i, "");
+}
+
 // Hebt das Gleis farblich hervor, wenn es vom ursprünglich geplanten
 // abweicht (Gleiswechsel), mit dem geplanten Gleis als Tooltip.
 function platformHtml(platform, plannedPlatform) {
   if (!platform) return "-";
-  if (!plannedPlatform || plannedPlatform === platform) return escapeHtml(platform);
-  return `<span class="platform-changed" title="Ursprünglich geplant: ${escapeHtml(plannedPlatform)}">${escapeHtml(platform)}</span>`;
+  if (!plannedPlatform || plannedPlatform === platform) return escapeHtml(shortPlatform(platform));
+  return `<span class="platform-changed" title="Ursprünglich geplant: ${escapeHtml(shortPlatform(plannedPlatform))}">${escapeHtml(shortPlatform(platform))}</span>`;
 }
 
 // Kleine farbige Verkehrsmittel-Badges, angelehnt an die auf vvs.de/
@@ -493,7 +509,7 @@ class HaDynConnectionsCard extends HTMLElement {
 
         return `
         <tr>
-          <td>${lineBadgeHtml(c.line, c.product)} ${escapeHtml(c.line || "-")}</td>
+          <td>${lineBadgeHtml(c.line, c.product)} ${escapeHtml(shortLine(c.line, c.product))}</td>
           <td>${escapeHtml(c.direction || "-")}</td>
           <td>${formatTime(c.departure)}${delayHtml(c.delay_minutes)}</td>
           <td>${platformHtml(c.platform, c.planned_platform)}</td>
@@ -526,7 +542,7 @@ class HaDynConnectionsCard extends HTMLElement {
       }
       return `
         <div class="leg">
-          <div class="leg-line">${lineBadgeHtml(leg.line, leg.product)} <strong>${escapeHtml(leg.line || "-")}</strong> Richtung ${escapeHtml(leg.direction || "-")}</div>
+          <div class="leg-line">${lineBadgeHtml(leg.line, leg.product)} <strong>${escapeHtml(shortLine(leg.line, leg.product))}</strong> Richtung ${escapeHtml(leg.direction || "-")}</div>
           <div class="leg-stop">ab <strong>${escapeHtml(leg.departure_stop || "-")}</strong> ${formatTime(leg.departure)}${delayHtml(leg.delay_minutes)}${leg.departure_platform ? ` (${platformHtml(leg.departure_platform, leg.planned_departure_platform)})` : ""}</div>
           <div class="leg-stop">an <strong>${escapeHtml(leg.arrival_stop || "-")}</strong> ${formatTime(leg.arrival)}${delayHtml(leg.arrival_delay_minutes)}${leg.arrival_platform ? ` (${platformHtml(leg.arrival_platform, leg.planned_arrival_platform)})` : ""}</div>
         </div>`;
