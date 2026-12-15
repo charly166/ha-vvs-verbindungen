@@ -1,6 +1,6 @@
 """Konstanten für die HA VVS Verbindungen Integration."""
 
-DOMAIN = "ha_dynconnections"
+DOMAIN = "vvs_verbindungen"
 
 DEFAULT_NEARBY_RESULTS = 15
 DEFAULT_NEARBY_DISTANCE = 2000  # Meter
@@ -26,8 +26,8 @@ EFA_BASE_URL = "https://efa.vvs.de/vvs"
 # WebSocket-Befehle (websocket_api.py) mit der Integration spricht.
 PLATFORMS: list[str] = []
 
-CARD_FILENAME = "ha-dynconnections-card.js"
+CARD_FILENAME = "ha-vvs-verbindungen-card.js"
 STATIC_BASE_PATH = f"/{DOMAIN}"
 
 # Wird bei jeder inhaltlichen Änderung der Karte hochgezählt, siehe frontend.py.
-CARD_VERSION = "14"
+CARD_VERSION = "15"

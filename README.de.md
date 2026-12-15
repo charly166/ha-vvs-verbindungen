@@ -107,11 +107,11 @@ wird nichts darüber hinaus gespeichert, was Home Assistants eigene
 
 ### Manuell
 
-1. Den Ordner `custom_components/ha_dynconnections` in das
+1. Den Ordner `custom_components/vvs_verbindungen` in das
    `custom_components`-Verzeichnis deiner Home-Assistant-Konfiguration
    kopieren:
    ```
-   <config>/custom_components/ha_dynconnections/
+   <config>/custom_components/vvs_verbindungen/
    ```
 2. Home Assistant neu starten
 
@@ -125,7 +125,7 @@ Home-Assistant-Instanz.
 
 1. Dashboard bearbeiten → **Karte hinzufügen** → nach **"HA VVS Verbindungen"**
    suchen (oder ganz nach unten scrollen zu "Manuell" und
-   `type: custom:ha-dynconnections-card` verwenden)
+   `type: custom:ha-vvs-verbindungen-card` verwenden)
 2. Im sich öffnenden Karten-Editor:
    - **Standort-Gerät** wählen (jeder `device_tracker` mit GPS-Koordinaten,
      typischerweise dein Handy über die Companion App)
@@ -145,7 +145,7 @@ Ressource (Storage-Modus-Dashboards). Nutzt dein Dashboard den alten
 YAML-Modus, füge das manuell in `ui-lovelace.yaml` ein:
 ```yaml
 resources:
-  - url: /ha_dynconnections/ha-dynconnections-card.js?v=14
+  - url: /vvs_verbindungen/ha-vvs-verbindungen-card.js?v=15
     type: module
 ```
 
@@ -153,7 +153,7 @@ resources:
 
 Für Strecken, die immer an derselben Haltestelle beginnen, gibt es die zweite
 Karte **"HA VVS Verbindungen – feste Strecke"**
-(`type: custom:ha-dynconnections-route-card`). Sie braucht kein
+(`type: custom:ha-vvs-verbindungen-route-card`). Sie braucht kein
 Standort-Gerät: Im Karten-Editor **Start-** und **Zielhaltestelle** per Name
 suchen und auswählen, optional einen Titel setzen (Standard:
 "`<Start>` → `<Ziel>`"). Die Suche funktioniert wie bei der anderen Karte:
@@ -184,8 +184,8 @@ der Karten-Konfiguration).
   Vanilla-Web-Component ohne Build-Schritt und lädt keine externen
   Web-Fonts (nur Systemschriften); sie spricht ausschließlich über
   WebSocket-Befehle mit der Integration
-  (`ha_dynconnections/search_stops`, `ha_dynconnections/nearby_stops`,
-  `ha_dynconnections/search_journeys` - siehe `websocket_api.py`)
+  (`vvs_verbindungen/search_stops`, `vvs_verbindungen/nearby_stops`,
+  `vvs_verbindungen/search_journeys` - siehe `websocket_api.py`)
 - `iot_class: cloud_polling` – Anfragen an `efa.vvs.de` erfolgen nur bei
   Standortänderung des Geräts (Haltestellen-Vorschläge) und bei Button-Druck
   (Verbindungssuche); es gibt kein periodisches Hintergrund-Polling für
@@ -203,7 +203,7 @@ ha-vvs-verbindungen/
 ├── hacs.json               HACS-Metadaten
 ├── .github/workflows/      HACS- + hassfest-Validierung
 ├── docs/logo.png           Vollständiges Logo für README/Repo
-└── custom_components/ha_dynconnections/
+└── custom_components/vvs_verbindungen/
     ├── __init__.py          Setup, statische Dateiauslieferung
     ├── api.py                Schlanker Client für das VVS-EFA-Backend
     ├── brand/                 Lokale Icons für "Geräte & Dienste" (HA 2026.3+)
@@ -216,7 +216,7 @@ ha-vvs-verbindungen/
     ├── strings.json / translations/
     ├── websocket_api.py       Backend für die Karte (Haltestellensuche, Umkreissuche, Verbindungssuche)
     └── www/
-        └── ha-dynconnections-card.js    Lovelace-Karte + ihr visueller Editor (GUI)
+        └── ha-vvs-verbindungen-card.js    Lovelace-Karte + ihr visueller Editor (GUI)
 ```
 
 ## Mindestanforderungen

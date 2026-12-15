@@ -2,7 +2,7 @@
 
 Standort-Gerät und Zielhaltestelle werden nicht mehr hier, sondern direkt im
 visuellen Editor der Lovelace-Karte gewählt (pro Karteninstanz, siehe
-www/ha-dynconnections-card.js). Diese Integration ist daher Single-Instance:
+www/ha-vvs-verbindungen-card.js). Diese Integration ist daher Single-Instance:
 sie registriert nur die WebSocket-Befehle und die Karten-Ressource.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ from homeassistant import config_entries
 from .const import DOMAIN
 
 
-class DynConnectionsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class VvsVerbindungenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Einmalige Bestätigung, um HA VVS Verbindungen zu aktivieren."""
 
     VERSION = 1

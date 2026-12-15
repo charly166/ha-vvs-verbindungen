@@ -4,16 +4,16 @@
 // unnötigen Drittanbieter-Requests von Besuchern auszulösen.
 //
 // Die gesamte Konfiguration (Standort-Gerät, Zielhaltestelle) passiert im
-// visuellen Karten-Editor (HaDynConnectionsCardEditor weiter unten) - nicht
+// visuellen Karten-Editor (HaVvsVerbindungenCardEditor weiter unten) - nicht
 // mehr über feste Entity-IDs. Card-Konfiguration:
-//   type: custom:ha-dynconnections-card
+//   type: custom:ha-vvs-verbindungen-card
 //   device_tracker: device_tracker.xxx
 //   destination_id: "5006075"
 //   destination_name: "Charlottenplatz"
 //   title: "Nach Hause"   # optional
 //
 // Zweite Karte mit fester Strecke (ohne Standort-Gerät):
-//   type: custom:ha-dynconnections-route-card
+//   type: custom:ha-vvs-verbindungen-route-card
 //   origin_id: "5006118"
 //   origin_name: "Hauptbahnhof"
 //   destination_id: "5006075"
@@ -24,7 +24,7 @@
 // bewusst nur im Arbeitsspeicher der Karte, nicht persistiert - bleibt beim
 // Neuladen des Dashboards einfach zurückgesetzt.
 
-const DOMAIN = "ha_dynconnections";
+const DOMAIN = "vvs_verbindungen";
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({
@@ -135,7 +135,7 @@ const FILTER_MODES = [
 ];
 const PAGE_SIZE = 3;
 
-class HaDynConnectionsCard extends HTMLElement {
+class HaVvsVerbindungenCard extends HTMLElement {
   constructor() {
     super();
     this._handleOutsideClick = this._handleOutsideClick.bind(this);
@@ -198,7 +198,7 @@ class HaDynConnectionsCard extends HTMLElement {
   }
 
   static getConfigElement() {
-    return document.createElement("ha-dynconnections-card-editor");
+    return document.createElement("ha-vvs-verbindungen-card-editor");
   }
 
   // Vorschau/neue Karte: erstes Gerät mit Standort (sonst irgendein
@@ -359,7 +359,7 @@ class HaDynConnectionsCard extends HTMLElement {
 
     if (!this._config.device_tracker || !this._config.destination_id) {
       this.shadowRoot.innerHTML = `
-        <style>${HaDynConnectionsCard._styles()}</style>
+        <style>${HaVvsVerbindungenCard._styles()}</style>
         <ha-card>
           <div class="card-content">
             <p class="empty">Bitte im Karten-Editor ein Standort-Gerät und eine Zielhaltestelle wählen (Dashboard bearbeiten → Karte bearbeiten).</p>
@@ -378,7 +378,7 @@ class HaDynConnectionsCard extends HTMLElement {
         : "– keine Haltestelle –";
 
     this.shadowRoot.innerHTML = `
-      <style>${HaDynConnectionsCard._styles()}</style>
+      <style>${HaVvsVerbindungenCard._styles()}</style>
       <ha-card>
         <div class="header">${escapeHtml(title)}</div>
         <div class="card-content">
@@ -601,7 +601,7 @@ class HaDynConnectionsCard extends HTMLElement {
 // verwendet - das ist ein undokumentiertes, internes HA-Frontend-Element
 // ohne Garantie, dass es beim Laden der Karte bereits registriert ist. Ein
 // natives <select> ist dafür genauso zuverlässig wie der Rest der Karte.
-class HaDynConnectionsCardEditor extends HTMLElement {
+class HaVvsVerbindungenCardEditor extends HTMLElement {
   setConfig(config) {
     // Der Dashboard-Editor ruft setConfig() ggf. erneut auf, nachdem er ein
     // von uns gefeuertes config-changed-Event verarbeitet hat. Ist der Inhalt
@@ -665,7 +665,7 @@ class HaDynConnectionsCardEditor extends HTMLElement {
       .sort((a, b) => (a.attributes.friendly_name || a.entity_id).localeCompare(b.attributes.friendly_name || b.entity_id));
 
     this.shadowRoot.innerHTML = `
-      <style>${HaDynConnectionsCardEditor._styles()}</style>
+      <style>${HaVvsVerbindungenCardEditor._styles()}</style>
       <div class="form">
         <label>
           Titel (optional)
@@ -762,7 +762,7 @@ class HaDynConnectionsCardEditor extends HTMLElement {
 // Karte mit fest konfigurierter Strecke. Erbt Suche, Zeitwahl und Timetable
 // von der Haupt-Karte; statt Standort-Gerät und Haltestellen-Dropdown steht
 // die Abfahrtshaltestelle in der Konfiguration.
-class HaDynConnectionsRouteCard extends HaDynConnectionsCard {
+class HaVvsVerbindungenRouteCard extends HaVvsVerbindungenCard {
   _storageKey() {
     const c = this._config || {};
     return `${DOMAIN}.modes.${c.origin_id || ""}>${c.destination_id || ""}`;
@@ -788,7 +788,7 @@ class HaDynConnectionsRouteCard extends HaDynConnectionsCard {
   }
 
   static getConfigElement() {
-    return document.createElement("ha-dynconnections-route-card-editor");
+    return document.createElement("ha-vvs-verbindungen-route-card-editor");
   }
 
   // Beispielstrecke: damit zeigt die Vorschau in der Kartenauswahl die fertige
@@ -809,7 +809,7 @@ class HaDynConnectionsRouteCard extends HaDynConnectionsCard {
 
     if (!this._config.origin_id || !this._config.destination_id) {
       this.shadowRoot.innerHTML = `
-        <style>${HaDynConnectionsCard._styles()}</style>
+        <style>${HaVvsVerbindungenCard._styles()}</style>
         <ha-card>
           <div class="card-content">
             <p class="empty">Bitte im Karten-Editor eine Start- und eine Zielhaltestelle wählen (Dashboard bearbeiten → Karte bearbeiten).</p>
@@ -824,7 +824,7 @@ class HaDynConnectionsRouteCard extends HaDynConnectionsCard {
     const title = this._config.title || `${originName} → ${destinationName}`;
 
     this.shadowRoot.innerHTML = `
-      <style>${HaDynConnectionsCard._styles()}</style>
+      <style>${HaVvsVerbindungenCard._styles()}</style>
       <ha-card>
         <div class="header">${escapeHtml(title)}</div>
         <div class="card-content">
@@ -844,7 +844,7 @@ class HaDynConnectionsRouteCard extends HaDynConnectionsCard {
 
 // Editor der Strecken-Karte: Start und Ziel werden jeweils per Namenssuche
 // gewählt.
-class HaDynConnectionsRouteCardEditor extends HaDynConnectionsCardEditor {
+class HaVvsVerbindungenRouteCardEditor extends HaVvsVerbindungenCardEditor {
   _render() {
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" });
@@ -856,7 +856,7 @@ class HaDynConnectionsRouteCardEditor extends HaDynConnectionsCardEditor {
     const defaultTitle = `${this._config.origin_name || "..."} → ${this._config.destination_name || "..."}`;
 
     this.shadowRoot.innerHTML = `
-      <style>${HaDynConnectionsCardEditor._styles()}</style>
+      <style>${HaVvsVerbindungenCardEditor._styles()}</style>
       <div class="form">
         <label>
           Titel (optional)
@@ -939,20 +939,20 @@ class HaDynConnectionsRouteCardEditor extends HaDynConnectionsCardEditor {
   }
 }
 
-customElements.define("ha-dynconnections-card", HaDynConnectionsCard);
-customElements.define("ha-dynconnections-card-editor", HaDynConnectionsCardEditor);
-customElements.define("ha-dynconnections-route-card", HaDynConnectionsRouteCard);
-customElements.define("ha-dynconnections-route-card-editor", HaDynConnectionsRouteCardEditor);
+customElements.define("ha-vvs-verbindungen-card", HaVvsVerbindungenCard);
+customElements.define("ha-vvs-verbindungen-card-editor", HaVvsVerbindungenCardEditor);
+customElements.define("ha-vvs-verbindungen-route-card", HaVvsVerbindungenRouteCard);
+customElements.define("ha-vvs-verbindungen-route-card-editor", HaVvsVerbindungenRouteCardEditor);
 
 window.customCards = window.customCards || [];
 window.customCards.push({
-  type: "ha-dynconnections-card",
+  type: "ha-vvs-verbindungen-card",
   name: "HA VVS Verbindungen",
   description: "Zeigt die nächsten Verbindungen von deinem Standort zur konfigurierten Zielhaltestelle.",
   preview: true,
 });
 window.customCards.push({
-  type: "ha-dynconnections-route-card",
+  type: "ha-vvs-verbindungen-route-card",
   name: "HA VVS Verbindungen – feste Strecke",
   description: "Sucht Verbindungen zwischen einer festen Start- und Zielhaltestelle.",
   preview: true,
