@@ -134,7 +134,7 @@ setup (storage-mode dashboards). If your dashboard uses legacy YAML mode,
 add this manually to `ui-lovelace.yaml`:
 ```yaml
 resources:
-  - url: /ha_dynconnections/ha-dynconnections-card.js?v=10
+  - url: /ha_dynconnections/ha-dynconnections-card.js?v=11
     type: module
 ```
 
@@ -151,6 +151,8 @@ the time empty for "now" or set a desired departure time.
 Connections are shown three at a time; **mehr** ("more") loads three more.
 The **Bus**, **U-Bahn**, **S-Bahn** and **R-Bahn** buttons filter the means of
 transport: all are active (coloured) by default, deselected ones turn grey.
+The card remembers the selection per route in the browser (per device, not in
+the card configuration).
 
 ## 3. Usage
 

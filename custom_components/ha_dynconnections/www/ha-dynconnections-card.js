@@ -151,7 +151,12 @@ class HaDynConnectionsCard extends HTMLElement {
     this._departureValue = this._departureValue || "";
     this._expandedRows = this._expandedRows || new Set();
     this._originListOpen = this._originListOpen || false;
-    this._modes = this._modes || new Set(FILTER_MODES.map((m) => m.key));
+    // Verkehrsmittel-Auswahl: pro Strecke im Browser gemerkt (siehe _loadModes).
+    const modesKey = this._storageKey();
+    if (!this._modes || modesKey !== this._modesKey) {
+      this._modesKey = modesKey;
+      this._modes = this._loadModes();
+    }
     this._render();
   }
 
@@ -218,6 +223,37 @@ class HaDynConnectionsCard extends HTMLElement {
     }
   }
 
+  // Schlüssel, unter dem die Verkehrsmittel-Auswahl dieser Karte im
+  // localStorage des Browsers liegt: pro Strecke, nicht pro Karteninstanz -
+  // und bewusst nicht in der Karten-Konfiguration, damit ein Klick auf
+  // einen Filter keinen Dashboard-Editor-Zyklus braucht. Gilt dadurch pro
+  // Browser/Gerät.
+  _storageKey() {
+    const c = this._config || {};
+    return `${DOMAIN}.modes.${c.device_tracker || ""}>${c.destination_id || ""}`;
+  }
+
+  _loadModes() {
+    const all = FILTER_MODES.map((m) => m.key);
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(this._modesKey));
+      if (Array.isArray(saved)) {
+        return new Set(all.filter((key) => saved.includes(key)));
+      }
+    } catch (err) {
+      // localStorage gesperrt oder Inhalt kaputt: Standard (alle aktiv).
+    }
+    return new Set(all);
+  }
+
+  _saveModes() {
+    try {
+      window.localStorage.setItem(this._modesKey, JSON.stringify([...this._modes]));
+    } catch (err) {
+      // z.B. privater Modus: Auswahl gilt dann nur bis zum Neuladen.
+    }
+  }
+
   // Neue Suche mit den aktuellen Eingaben.
   async _search() {
     if (!this._selectedOriginId || !this._config.destination_id || !this._modes.size) {
@@ -277,6 +313,7 @@ class HaDynConnectionsCard extends HTMLElement {
     } else {
       this._modes.add(key);
     }
+    this._saveModes();
     // Schon gesucht: Ergebnis passend zum neuen Filter neu laden.
     if (this._query && this._modes.size) {
       this._search();
@@ -702,6 +739,11 @@ class HaDynConnectionsCardEditor extends HTMLElement {
 // von der Haupt-Karte; statt Standort-Gerät und Haltestellen-Dropdown steht
 // die Abfahrtshaltestelle in der Konfiguration.
 class HaDynConnectionsRouteCard extends HaDynConnectionsCard {
+  _storageKey() {
+    const c = this._config || {};
+    return `${DOMAIN}.modes.${c.origin_id || ""}>${c.destination_id || ""}`;
+  }
+
   setConfig(config) {
     const previous = this._config;
     // Andere Strecke (z.B. in der Vorschau des Karten-Editors): alte

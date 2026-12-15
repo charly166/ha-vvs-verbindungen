@@ -146,7 +146,7 @@ Ressource (Storage-Modus-Dashboards). Nutzt dein Dashboard den alten
 YAML-Modus, füge das manuell in `ui-lovelace.yaml` ein:
 ```yaml
 resources:
-  - url: /ha_dynconnections/ha-dynconnections-card.js?v=10
+  - url: /ha_dynconnections/ha-dynconnections-card.js?v=11
     type: module
 ```
 
@@ -163,6 +163,8 @@ Zeit leer lassen für "jetzt" oder eine Wunsch-Abfahrtszeit setzen.
 Verbindungen werden in Dreierschritten angezeigt, **mehr** lädt drei weitere.
 Die Knöpfe **Bus**, **U-Bahn**, **S-Bahn** und **R-Bahn** filtern die
 Verkehrsmittel: standardmäßig sind alle aktiv (farbig), abgewählte werden grau.
+Die Auswahl merkt sich die Karte pro Strecke im Browser (pro Gerät, nicht in
+der Karten-Konfiguration).
 
 ## 3. Nutzung
 
