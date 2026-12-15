@@ -291,7 +291,7 @@ class HaVvsVerbindungenCard extends HTMLElement {
     // UTC und zurück als "naive" Zeit hätte hier die Zeitzone doppelt
     // angewendet (führte bei Sommerzeit zu +2h Versatz).
     const departure = this._departureValue || undefined;
-    // "mehr" wiederholt genau diese Anfrage mit höherer Anzahl, auch wenn
+    // "später" wiederholt genau diese Anfrage mit höherer Anzahl, auch wenn
     // die Eingaben inzwischen geändert wurden.
     this._query = {
       origin_id: this._selectedOriginId,
@@ -301,6 +301,7 @@ class HaVvsVerbindungenCard extends HTMLElement {
     };
     this._connections = [];
     this._hasMore = false;
+    this._page = 0;
     this._expandedRows = new Set();
     await this._load(PAGE_SIZE);
   }
@@ -331,6 +332,33 @@ class HaVvsVerbindungenCard extends HTMLElement {
     this._render();
   }
 
+  // Es werden immer nur drei Verbindungen angezeigt: "später" blättert zu den
+  // nächsten drei (und lädt sie bei Bedarf nach), "früher" geht zurück.
+  _canGoLater() {
+    return (this._page + 1) * PAGE_SIZE < this._connections.length || this._hasMore;
+  }
+
+  async _later() {
+    if (this._searching) return;
+    const nextStart = (this._page + 1) * PAGE_SIZE;
+    if (nextStart >= this._connections.length) {
+      if (!this._hasMore) return;
+      await this._load(this._count + PAGE_SIZE);
+      if (this._searchError || nextStart >= this._connections.length) {
+        this._render();
+        return;
+      }
+    }
+    this._page += 1;
+    this._render();
+  }
+
+  _earlier() {
+    if (this._searching || this._page <= 0) return;
+    this._page -= 1;
+    this._render();
+  }
+
   _toggleMode(key) {
     if (this._modes.has(key)) {
       this._modes.delete(key);
@@ -348,6 +376,7 @@ class HaVvsVerbindungenCard extends HTMLElement {
       this._searching = false;
       this._connections = [];
       this._hasMore = false;
+      this._page = 0;
     }
     this._render();
   }
@@ -476,7 +505,8 @@ class HaVvsVerbindungenCard extends HTMLElement {
     this.shadowRoot.querySelectorAll(".filter").forEach((btn) => {
       btn.addEventListener("click", () => this._toggleMode(btn.dataset.mode));
     });
-    this.shadowRoot.getElementById("more")?.addEventListener("click", () => this._load(this._count + PAGE_SIZE));
+    this.shadowRoot.getElementById("later")?.addEventListener("click", () => this._later());
+    this.shadowRoot.getElementById("earlier")?.addEventListener("click", () => this._earlier());
 
     this.shadowRoot.querySelectorAll(".toggle-details").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -498,8 +528,12 @@ class HaVvsVerbindungenCard extends HTMLElement {
     if (!this._connections.length) {
       return `<p class="empty">Noch keine Suche gestartet oder keine Verbindungen gefunden.</p>`;
     }
+    this._page = this._page || 0;
+    const first = this._page * PAGE_SIZE;
     const rows = this._connections
-      .map((c, idx) => {
+      .slice(first, first + PAGE_SIZE)
+      .map((c, i) => {
+        const idx = first + i;
         const legCount = (c.legs || []).filter((l) => !l.walking).length;
         const expanded = this._expandedRows.has(idx);
         const transfersCell =
@@ -530,7 +564,10 @@ class HaVvsVerbindungenCard extends HTMLElement {
         </thead>
         <tbody>${rows}</tbody>
       </table>
-      ${this._hasMore ? `<button id="more" ${this._searching ? "disabled" : ""}>${this._searching ? "Lädt…" : "mehr"}</button>` : ""}
+      <div class="pager">
+        ${this._page > 0 ? `<button id="earlier" ${this._searching ? "disabled" : ""}>früher</button>` : ""}
+        ${this._canGoLater() ? `<button id="later" ${this._searching ? "disabled" : ""}>${this._searching ? "Lädt…" : "später"}</button>` : ""}
+      </div>
     `;
   }
 
@@ -560,7 +597,7 @@ class HaVvsVerbindungenCard extends HTMLElement {
       .filters { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
       .filter { padding: 4px 12px; border-radius: 14px; font-size: 0.85em; color: #fff; }
       .filter:not(.active) { background: var(--disabled-color, #bdbdbd); opacity: 0.6; }
-      #more { display: block; margin: 12px auto 0; }
+      .pager { display: flex; justify-content: center; gap: 12px; margin: 12px auto 0; }
       .hint { font-weight: normal; font-style: italic; opacity: 0.8; }
       .row { display: flex; gap: 4px; align-items: start; }
       select, input, button { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
@@ -778,6 +815,7 @@ class HaVvsVerbindungenRouteCard extends HaVvsVerbindungenCard {
     ) {
       this._connections = [];
       this._hasMore = false;
+      this._page = 0;
       this._query = null;
       this._request = (this._request || 0) + 1;
       this._searching = false;

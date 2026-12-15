@@ -145,7 +145,7 @@ Ressource (Storage-Modus-Dashboards). Nutzt dein Dashboard den alten
 YAML-Modus, füge das manuell in `ui-lovelace.yaml` ein:
 ```yaml
 resources:
-  - url: /vvs_verbindungen/ha-vvs-verbindungen-card.js?v=16
+  - url: /vvs_verbindungen/ha-vvs-verbindungen-card.js?v=17
     type: module
 ```
 
@@ -159,7 +159,7 @@ suchen und auswählen, optional einen Titel setzen (Standard:
 "`<Start>` → `<Ziel>`"). Die Suche funktioniert wie bei der anderen Karte:
 Zeit leer lassen für "jetzt" oder eine Wunsch-Abfahrtszeit setzen.
 
-Verbindungen werden in Dreierschritten angezeigt, **mehr** lädt drei weitere.
+Verbindungen werden in Dreierschritten angezeigt: **später** zeigt die nächsten drei an (die bisherigen verschwinden, die neuen werden bei Bedarf nachgeladen), **früher** blättert wieder zurück.
 Die Knöpfe **Bus**, **U-Bahn**, **S-Bahn** und **R-Bahn** filtern die
 Verkehrsmittel: standardmäßig sind alle aktiv (farbig), abgewählte werden grau.
 Die Auswahl merkt sich die Karte pro Strecke im Browser (pro Gerät, nicht in

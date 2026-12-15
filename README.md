@@ -133,7 +133,7 @@ setup (storage-mode dashboards). If your dashboard uses legacy YAML mode,
 add this manually to `ui-lovelace.yaml`:
 ```yaml
 resources:
-  - url: /vvs_verbindungen/ha-vvs-verbindungen-card.js?v=16
+  - url: /vvs_verbindungen/ha-vvs-verbindungen-card.js?v=17
     type: module
 ```
 
@@ -147,7 +147,7 @@ stops by name and optionally set a title (default:
 "`<origin>` → `<destination>`"). Searching works as in the other card: leave
 the time empty for "now" or set a desired departure time.
 
-Connections are shown three at a time; **mehr** ("more") loads three more.
+Connections are shown three at a time; **später** ("later") shows the next three instead of the current ones (and loads them on demand), **früher** ("earlier") goes back.
 The **Bus**, **U-Bahn**, **S-Bahn** and **R-Bahn** buttons filter the means of
 transport: all are active (coloured) by default, deselected ones turn grey.
 The card remembers the selection per route in the browser (per device, not in
