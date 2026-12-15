@@ -28,13 +28,13 @@ class LovelaceResourceRegistration:
         """Registriert (oder aktualisiert) die Ressource, falls möglich."""
         lovelace = self.hass.data.get("lovelace")
         if lovelace is None:
-            _LOGGER.debug("HA DynConnections: Lovelace ist noch nicht geladen.")
+            _LOGGER.debug("HA VVS Verbindungen: Lovelace ist noch nicht geladen.")
             return
 
         resource_mode = getattr(lovelace, "resource_mode", None)
         if resource_mode != "storage":
             _LOGGER.info(
-                "HA DynConnections: Lovelace läuft im YAML-Modus, die Karten-Ressource "
+                "HA VVS Verbindungen: Lovelace läuft im YAML-Modus, die Karten-Ressource "
                 "kann nicht automatisch eingetragen werden. Bitte manuell "
                 "hinzufügen (siehe README): %s?v=%s",
                 RESOURCE_URL,
@@ -48,7 +48,7 @@ class LovelaceResourceRegistration:
                 await resources.async_load()
         except Exception:  # noqa: BLE001
             _LOGGER.exception(
-                "HA DynConnections: Konnte Lovelace-Ressourcen nicht laden, "
+                "HA VVS Verbindungen: Konnte Lovelace-Ressourcen nicht laden, "
                 "automatische Registrierung übersprungen."
             )
             return
@@ -62,7 +62,7 @@ class LovelaceResourceRegistration:
         target_url = f"{RESOURCE_URL}?v={CARD_VERSION}"
 
         if not existing:
-            _LOGGER.info("HA DynConnections: Registriere Karte als Lovelace-Ressource.")
+            _LOGGER.info("HA VVS Verbindungen: Registriere Karte als Lovelace-Ressource.")
             await resources.async_create_item({"res_type": "module", "url": target_url})
             return
 
@@ -72,7 +72,7 @@ class LovelaceResourceRegistration:
         )
         if current_version != CARD_VERSION:
             _LOGGER.info(
-                "HA DynConnections: Aktualisiere Karten-Ressource auf Version %s.", CARD_VERSION
+                "HA VVS Verbindungen: Aktualisiere Karten-Ressource auf Version %s.", CARD_VERSION
             )
             await resources.async_update_item(
                 resource["id"], {"res_type": "module", "url": target_url}

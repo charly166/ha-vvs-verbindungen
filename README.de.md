@@ -1,13 +1,13 @@
-# HA DynConnections – Home Assistant Custom Integration
+# HA VVS Verbindungen – Home Assistant Custom Integration
 
 <p align="center">
-  <img src="docs/logo.png" alt="HA DynConnections Logo" width="360">
+  <img src="docs/logo.png" alt="HA VVS Verbindungen Logo" width="360">
 </p>
 
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="hacs_badge"></a>
-  <a href="https://github.com/charly166/ha-dynconnections/releases"><img src="https://img.shields.io/github/v/release/charly166/ha-dynconnections" alt="GitHub Release"></a>
-  <a href="https://github.com/charly166/ha-dynconnections/blob/main/LICENSE"><img src="https://img.shields.io/github/license/charly166/ha-dynconnections" alt="License"></a>
+  <a href="https://github.com/charly166/ha-vvs-verbindungen/releases"><img src="https://img.shields.io/github/v/release/charly166/ha-vvs-verbindungen" alt="GitHub Release"></a>
+  <a href="https://github.com/charly166/ha-vvs-verbindungen/blob/main/LICENSE"><img src="https://img.shields.io/github/license/charly166/ha-vvs-verbindungen" alt="License"></a>
 </p>
 
 [English version](README.md)
@@ -100,9 +100,9 @@ wird nichts darüber hinaus gespeichert, was Home Assistants eigene
 
 1. In Home Assistant **HACS** öffnen
 2. Drei-Punkte-Menü (oben rechts) → **Benutzerdefinierte Repositories**
-3. `https://github.com/charly166/ha-dynconnections` als Repository-Typ
+3. `https://github.com/charly166/ha-vvs-verbindungen` als Repository-Typ
    **Integration** hinzufügen
-4. In HACS nach **"HA DynConnections"** suchen und herunterladen
+4. In HACS nach **"HA VVS Verbindungen"** suchen und herunterladen
 5. Home Assistant neu starten
 
 ### Manuell
@@ -117,14 +117,13 @@ wird nichts darüber hinaus gespeichert, was Home Assistants eigene
 
 ## 1. Integration aktivieren
 
-**Einstellungen → Geräte & Dienste → Integration hinzufügen** → nach "HA
-DynConnections" suchen → bestätigen. Es gibt keine Felder auszufüllen –
+**Einstellungen → Geräte & Dienste → Integration hinzufügen** → nach "HA VVS Verbindungen" suchen → bestätigen. Es gibt keine Felder auszufüllen –
 dieser Schritt aktiviert nur das Backend (und die Karte) für deine
 Home-Assistant-Instanz.
 
 ## 2. Karte hinzufügen und Strecke konfigurieren
 
-1. Dashboard bearbeiten → **Karte hinzufügen** → nach **"HA DynConnections"**
+1. Dashboard bearbeiten → **Karte hinzufügen** → nach **"HA VVS Verbindungen"**
    suchen (oder ganz nach unten scrollen zu "Manuell" und
    `type: custom:ha-dynconnections-card` verwenden)
 2. Im sich öffnenden Karten-Editor:
@@ -146,14 +145,14 @@ Ressource (Storage-Modus-Dashboards). Nutzt dein Dashboard den alten
 YAML-Modus, füge das manuell in `ui-lovelace.yaml` ein:
 ```yaml
 resources:
-  - url: /ha_dynconnections/ha-dynconnections-card.js?v=13
+  - url: /ha_dynconnections/ha-dynconnections-card.js?v=14
     type: module
 ```
 
 ### Karte mit fester Strecke
 
 Für Strecken, die immer an derselben Haltestelle beginnen, gibt es die zweite
-Karte **"HA DynConnections – feste Strecke"**
+Karte **"HA VVS Verbindungen – feste Strecke"**
 (`type: custom:ha-dynconnections-route-card`). Sie braucht kein
 Standort-Gerät: Im Karten-Editor **Start-** und **Zielhaltestelle** per Name
 suchen und auswählen, optional einen Titel setzen (Standard:
@@ -198,7 +197,7 @@ der Karten-Konfiguration).
 ## Ordnerstruktur
 
 ```
-ha-dynconnections/
+ha-vvs-verbindungen/
 ├── LICENSE                MIT-Lizenz
 ├── README.md / README.de.md
 ├── hacs.json               HACS-Metadaten

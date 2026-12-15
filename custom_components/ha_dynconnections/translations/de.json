@@ -2,12 +2,12 @@
   "config": {
     "step": {
       "user": {
-        "title": "HA DynConnections",
-        "description": "HA DynConnections aktivieren. Standort-Gerät und Zielhaltestelle werden pro Karte im eigenen Editor der Karte konfiguriert, wenn du sie zu einem Dashboard hinzufügst."
+        "title": "HA VVS Verbindungen",
+        "description": "HA VVS Verbindungen aktivieren. Standort-Gerät und Zielhaltestelle werden pro Karte im eigenen Editor der Karte konfiguriert, wenn du sie zu einem Dashboard hinzufügst."
       }
     },
     "abort": {
-      "already_configured": "HA DynConnections ist bereits eingerichtet."
+      "already_configured": "HA VVS Verbindungen ist bereits eingerichtet."
     }
   }
 }

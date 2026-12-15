@@ -1,13 +1,13 @@
 {
   "domain": "ha_dynconnections",
-  "name": "HA DynConnections",
+  "name": "HA VVS Verbindungen",
   "codeowners": ["@charly166"],
   "config_flow": true,
   "dependencies": ["frontend", "http"],
-  "documentation": "https://github.com/charly166/ha-dynconnections",
+  "documentation": "https://github.com/charly166/ha-vvs-verbindungen",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/charly166/ha-dynconnections/issues",
+  "issue_tracker": "https://github.com/charly166/ha-vvs-verbindungen/issues",
   "requirements": [],
-  "version": "1.0.13"
+  "version": "1.0.14"
 }

@@ -1,4 +1,4 @@
-// HA DynConnections – Lovelace-Karte (Vanilla Web Component, kein Build-Schritt).
+// HA VVS Verbindungen – Lovelace-Karte (Vanilla Web Component, kein Build-Schritt).
 //
 // Bewusst kein externes Web-Font geladen (System-Fonts reichen), um keine
 // unnötigen Drittanbieter-Requests von Besuchern auszulösen.
@@ -947,13 +947,13 @@ customElements.define("ha-dynconnections-route-card-editor", HaDynConnectionsRou
 window.customCards = window.customCards || [];
 window.customCards.push({
   type: "ha-dynconnections-card",
-  name: "HA DynConnections",
+  name: "HA VVS Verbindungen",
   description: "Zeigt die nächsten Verbindungen von deinem Standort zur konfigurierten Zielhaltestelle.",
   preview: true,
 });
 window.customCards.push({
   type: "ha-dynconnections-route-card",
-  name: "HA DynConnections – feste Strecke",
+  name: "HA VVS Verbindungen – feste Strecke",
   description: "Sucht Verbindungen zwischen einer festen Start- und Zielhaltestelle.",
   preview: true,
 });

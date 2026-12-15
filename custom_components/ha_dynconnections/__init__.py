@@ -1,4 +1,4 @@
-"""HA DynConnections – dynamische ÖPNV-Verbindungsauskunft (VVS-EFA-Backend)."""
+"""HA VVS Verbindungen – dynamische ÖPNV-Verbindungsauskunft (VVS-EFA-Backend)."""
 from __future__ import annotations
 
 import logging
@@ -53,4 +53,4 @@ async def _async_register_static_files(hass: HomeAssistant) -> None:
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_BASE_PATH, str(WWW_DIR), cache_headers=True)]
     )
-    _LOGGER.debug("HA DynConnections: Karte wird ausgeliefert unter %s", CARD_URL_PATH)
+    _LOGGER.debug("HA VVS Verbindungen: Karte wird ausgeliefert unter %s", CARD_URL_PATH)

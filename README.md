@@ -1,13 +1,13 @@
-# HA DynConnections – Home Assistant Custom Integration
+# HA VVS Verbindungen – Home Assistant Custom Integration
 
 <p align="center">
-  <img src="docs/logo.png" alt="HA DynConnections Logo" width="360">
+  <img src="docs/logo.png" alt="HA VVS Verbindungen Logo" width="360">
 </p>
 
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="hacs_badge"></a>
-  <a href="https://github.com/charly166/ha-dynconnections/releases"><img src="https://img.shields.io/github/v/release/charly166/ha-dynconnections" alt="GitHub Release"></a>
-  <a href="https://github.com/charly166/ha-dynconnections/blob/main/LICENSE"><img src="https://img.shields.io/github/license/charly166/ha-dynconnections" alt="License"></a>
+  <a href="https://github.com/charly166/ha-vvs-verbindungen/releases"><img src="https://img.shields.io/github/v/release/charly166/ha-vvs-verbindungen" alt="GitHub Release"></a>
+  <a href="https://github.com/charly166/ha-vvs-verbindungen/blob/main/LICENSE"><img src="https://img.shields.io/github/license/charly166/ha-vvs-verbindungen" alt="License"></a>
 </p>
 
 [Deutsche Version / German version](README.de.md)
@@ -91,9 +91,9 @@ Assistant's own `device_tracker` history already retains.
 
 1. In Home Assistant, open **HACS**
 2. Click the three-dot menu (top right) → **Custom repositories**
-3. Add `https://github.com/charly166/ha-dynconnections` as repository type
+3. Add `https://github.com/charly166/ha-vvs-verbindungen` as repository type
    **Integration**
-4. Search for **"HA DynConnections"** in HACS and download it
+4. Search for **"HA VVS Verbindungen"** in HACS and download it
 5. Restart Home Assistant
 
 ### Manual
@@ -107,13 +107,12 @@ Assistant's own `device_tracker` history already retains.
 
 ## 1. Enable the integration
 
-**Settings → Devices & Services → Add Integration** → search for "HA
-DynConnections" → confirm. There are no fields to fill in – this step just
+**Settings → Devices & Services → Add Integration** → search for "HA VVS Verbindungen" → confirm. There are no fields to fill in – this step just
 activates the backend (and the card) for your Home Assistant instance.
 
 ## 2. Add the card and configure your route
 
-1. Edit dashboard → **Add Card** → search for **"HA DynConnections"** (or
+1. Edit dashboard → **Add Card** → search for **"HA VVS Verbindungen"** (or
    scroll to Manual and use `type: custom:ha-dynconnections-card`)
 2. In the card editor that opens:
    - Pick your **location device** (any `device_tracker` with GPS
@@ -134,14 +133,14 @@ setup (storage-mode dashboards). If your dashboard uses legacy YAML mode,
 add this manually to `ui-lovelace.yaml`:
 ```yaml
 resources:
-  - url: /ha_dynconnections/ha-dynconnections-card.js?v=13
+  - url: /ha_dynconnections/ha-dynconnections-card.js?v=14
     type: module
 ```
 
 ### Card with a fixed route
 
 For trips that always start at the same stop there is a second card,
-**"HA DynConnections – feste Strecke"**
+**"HA VVS Verbindungen – feste Strecke"**
 (`type: custom:ha-dynconnections-route-card`). It needs no location device:
 in the card editor, search for and pick the **origin** and **destination**
 stops by name and optionally set a title (default:
@@ -183,7 +182,7 @@ the card configuration).
 ## Folder structure
 
 ```
-ha-dynconnections/
+ha-vvs-verbindungen/
 ├── LICENSE                MIT license
 ├── README.md / README.de.md
 ├── hacs.json               HACS metadata
