@@ -185,8 +185,16 @@ class HaDynConnectionsCard extends HTMLElement {
     return document.createElement("ha-dynconnections-card-editor");
   }
 
-  static getStubConfig() {
-    return {};
+  // Vorschau/neue Karte: erstes Gerät mit Standort (sonst irgendein
+  // device_tracker) und eine Beispiel-Zielhaltestelle.
+  static getStubConfig(hass) {
+    const trackers = Object.values(hass?.states || {}).filter((s) => s.entity_id.startsWith("device_tracker."));
+    const tracker = trackers.find((s) => s.attributes?.latitude != null) || trackers[0];
+    return {
+      ...(tracker ? { device_tracker: tracker.entity_id } : {}),
+      destination_id: "5006075",
+      destination_name: "Charlottenplatz",
+    };
   }
 
   getCardSize() {
@@ -925,6 +933,7 @@ window.customCards.push({
   type: "ha-dynconnections-card",
   name: "HA DynConnections",
   description: "Zeigt die nächsten Verbindungen von deinem Standort zur konfigurierten Zielhaltestelle.",
+  preview: true,
 });
 window.customCards.push({
   type: "ha-dynconnections-route-card",

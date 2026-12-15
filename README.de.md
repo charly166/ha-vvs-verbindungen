@@ -146,7 +146,7 @@ Ressource (Storage-Modus-Dashboards). Nutzt dein Dashboard den alten
 YAML-Modus, füge das manuell in `ui-lovelace.yaml` ein:
 ```yaml
 resources:
-  - url: /ha_dynconnections/ha-dynconnections-card.js?v=11
+  - url: /ha_dynconnections/ha-dynconnections-card.js?v=12
     type: module
 ```
 
