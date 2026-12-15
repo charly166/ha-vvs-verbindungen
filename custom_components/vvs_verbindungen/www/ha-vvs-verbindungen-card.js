@@ -939,19 +939,27 @@ class HaVvsVerbindungenRouteCardEditor extends HaVvsVerbindungenCardEditor {
   }
 }
 
-customElements.define("ha-vvs-verbindungen-card", HaVvsVerbindungenCard);
-customElements.define("ha-vvs-verbindungen-card-editor", HaVvsVerbindungenCardEditor);
-customElements.define("ha-vvs-verbindungen-route-card", HaVvsVerbindungenRouteCard);
-customElements.define("ha-vvs-verbindungen-route-card-editor", HaVvsVerbindungenRouteCardEditor);
+// Mehrfaches Laden derselben Datei (z. B. doppelte Lovelace-Ressource) darf
+// weder einen Fehler werfen noch die Kartenauswahl doppelt befuellen.
+const defineOnce = (name, cls) => {
+  if (!customElements.get(name)) customElements.define(name, cls);
+};
+defineOnce("ha-vvs-verbindungen-card", HaVvsVerbindungenCard);
+defineOnce("ha-vvs-verbindungen-card-editor", HaVvsVerbindungenCardEditor);
+defineOnce("ha-vvs-verbindungen-route-card", HaVvsVerbindungenRouteCard);
+defineOnce("ha-vvs-verbindungen-route-card-editor", HaVvsVerbindungenRouteCardEditor);
 
 window.customCards = window.customCards || [];
-window.customCards.push({
+const registerCard = (entry) => {
+  if (!window.customCards.some((c) => c.type === entry.type)) window.customCards.push(entry);
+};
+registerCard({
   type: "ha-vvs-verbindungen-card",
   name: "HA VVS Verbindungen",
   description: "Zeigt die nächsten Verbindungen von deinem Standort zur konfigurierten Zielhaltestelle.",
   preview: true,
 });
-window.customCards.push({
+registerCard({
   type: "ha-vvs-verbindungen-route-card",
   name: "HA VVS Verbindungen – feste Strecke",
   description: "Sucht Verbindungen zwischen einer festen Start- und Zielhaltestelle.",
