@@ -145,7 +145,7 @@ Ressource (Storage-Modus-Dashboards). Nutzt dein Dashboard den alten
 YAML-Modus, füge das manuell in `ui-lovelace.yaml` ein:
 ```yaml
 resources:
-  - url: /vvs_verbindungen/ha-vvs-verbindungen-card.js?v=18
+  - url: /vvs_verbindungen/ha-vvs-verbindungen-card.js?v=19
     type: module
 ```
 
@@ -161,7 +161,7 @@ Zeit leer lassen für "jetzt" oder eine Wunsch-Abfahrtszeit setzen.
 
 Verbindungen werden in Dreierschritten angezeigt: **später** zeigt die nächsten drei an (die bisherigen verschwinden, die neuen werden bei Bedarf nachgeladen), **früher** blättert wieder zurück.
 
-**Live-Daten:** Die Zeiten kommen mit den Echtzeitdaten des VVS. Verspätungen erscheinen rot (`+5`), zu frühe Fahrten grün (`−2`); ein grüner Punkt kennzeichnet Echtzeitdaten, ein grauer nur den Fahrplan. Ausgefallene Fahrten bleiben durchgestrichen und mit **entfällt** markiert in der Liste. Über den Button ⚠ erscheinen Störungsmeldungen (Bauarbeiten, Ersatzverkehr, Gleissperrungen) zur Verbindung.
+**Live-Daten:** Die Zeiten kommen mit den Echtzeitdaten des VVS. Verspätungen erscheinen rot (`+5`), zu frühe Fahrten grün (`−2`); ein grüner Punkt kennzeichnet Echtzeitdaten, ein grauer nur den Fahrplan. Ausgefallene Fahrten bleiben durchgestrichen und mit **entfällt** markiert in der Liste. Bereits abgefahrene Verbindungen (nach Echtzeit-Abfahrt) werden ausgeblendet. Über den Button ⚠ erscheinen Störungsmeldungen (Bauarbeiten, Ersatzverkehr, Gleissperrungen) zur Verbindung.
 Die Knöpfe **Bus**, **U-Bahn**, **S-Bahn** und **R-Bahn** filtern die
 Verkehrsmittel: standardmäßig sind alle aktiv (farbig), abgewählte werden grau.
 Die Auswahl merkt sich die Karte pro Strecke im Browser (pro Gerät, nicht in

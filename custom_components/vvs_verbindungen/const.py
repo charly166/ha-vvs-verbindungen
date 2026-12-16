@@ -30,4 +30,4 @@ CARD_FILENAME = "ha-vvs-verbindungen-card.js"
 STATIC_BASE_PATH = f"/{DOMAIN}"
 
 # Wird bei jeder inhaltlichen Änderung der Karte hochgezählt, siehe frontend.py.
-CARD_VERSION = "18"
+CARD_VERSION = "19"

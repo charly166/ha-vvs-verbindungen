@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 
-from .api import VvsEfaClient, VvsEfaError, summarize_journey
+from .api import VvsEfaClient, VvsEfaError, drop_departed, summarize_journey
 from .const import (
     DEFAULT_NEARBY_DISTANCE,
     DEFAULT_NEARBY_RESULTS,
@@ -25,6 +26,9 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# EFA nennt alle Zeiten in deutscher Ortszeit, unabhängig von der HA-Zeitzone.
+EFA_TIMEZONE = ZoneInfo("Europe/Berlin")
 
 
 def _get_client(hass: HomeAssistant) -> VvsEfaClient | None:
@@ -107,7 +111,7 @@ async def ws_search_journeys(hass: HomeAssistant, connection: websocket_api.Acti
             msg["origin_id"],
             msg["destination_id"],
             departure=departure,
-            # Reserve: bei einer Wunschzeit liefert EFA auch frühere Fahrten,
+            # Reserve: EFA liefert auch bereits abgefahrene bzw. frühere Fahrten,
             # die unten aussortiert werden.
             results=count + 3,
             excluded_mots=excluded_mots,
@@ -117,9 +121,8 @@ async def ws_search_journeys(hass: HomeAssistant, connection: websocket_api.Acti
         return
 
     connections = [summarize_journey(j) for j in journeys]
-    if departure is not None:
-        earliest = departure.isoformat()
-        connections = [c for c in connections if not c["departure"] or c["departure"] >= earliest]
+    # Ohne Wunschzeit zählt "jetzt": EFA liefert auch knapp verpasste Fahrten.
+    connections = drop_departed(connections, departure or datetime.now(EFA_TIMEZONE))
     connection.send_result(
         msg["id"],
         {

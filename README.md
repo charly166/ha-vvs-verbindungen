@@ -133,7 +133,7 @@ setup (storage-mode dashboards). If your dashboard uses legacy YAML mode,
 add this manually to `ui-lovelace.yaml`:
 ```yaml
 resources:
-  - url: /vvs_verbindungen/ha-vvs-verbindungen-card.js?v=18
+  - url: /vvs_verbindungen/ha-vvs-verbindungen-card.js?v=19
     type: module
 ```
 
@@ -149,7 +149,7 @@ the time empty for "now" or set a desired departure time.
 
 Connections are shown three at a time; **später** ("later") shows the next three instead of the current ones (and loads them on demand), **früher** ("earlier") goes back.
 
-**Live data:** times come with VVS real-time data. Delays are shown in red (`+5`), early runs in green (`−2`); a green dot marks real-time data, a grey one timetable only. Cancelled trips stay in the list, struck through and tagged **entfällt**. A ⚠ button shows disruption notices (construction work, replacement buses, platform closures) for the connection.
+**Live data:** times come with VVS real-time data. Delays are shown in red (`+5`), early runs in green (`−2`); a green dot marks real-time data, a grey one timetable only. Cancelled trips stay in the list, struck through and tagged **entfällt**. Connections that have already left (by real-time departure) are hidden. A ⚠ button shows disruption notices (construction work, replacement buses, platform closures) for the connection.
 The **Bus**, **U-Bahn**, **S-Bahn** and **R-Bahn** buttons filter the means of
 transport: all are active (coloured) by default, deselected ones turn grey.
 The card remembers the selection per route in the browser (per device, not in

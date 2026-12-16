@@ -333,6 +333,15 @@ def _leg_summary(leg: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def drop_departed(connections: list[dict[str, Any]], earliest: datetime) -> list[dict[str, Any]]:
+    """Entfernt Verbindungen, die vor "earliest" (Ortszeit) abgefahren sind.
+
+    Maßgeblich ist die Echtzeit-Abfahrt: verspätete Fahrten bleiben sichtbar,
+    bis sie tatsächlich weg sind. Die laufende Minute zählt noch mit."""
+    limit = earliest.replace(second=0, microsecond=0, tzinfo=None).isoformat()
+    return [c for c in connections if not c["departure"] or c["departure"] >= limit]
+
+
 def summarize_journey(trip: dict[str, Any]) -> dict[str, Any]:
     """Fasst ein EFA-Trip-Objekt zu einer Timetable-Zeile samt Etappen-Details zusammen."""
     legs = [_leg_summary(leg) for leg in _as_list(trip.get("legs"))]
