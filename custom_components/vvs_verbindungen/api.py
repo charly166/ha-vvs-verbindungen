@@ -21,6 +21,7 @@ das best-effort, ohne bei unerwarteten Eingaben Fehler zu werfen.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime
 from typing import Any
@@ -90,6 +91,10 @@ def _stop_modes(codes: str | None) -> list[str]:
         if category and category not in result:
             result.append(category)
     return result
+
+
+# Obergrenze für die Zusatzanfragen je Suche (Rücksicht auf den Betreiber).
+MAX_CANCEL_CHECKS = 4
 
 
 def _stop_attr(stop: dict[str, Any], name: str) -> str | None:
@@ -203,8 +208,123 @@ class VvsEfaClient:
         if excluded_mots:
             params["excludedMeans"] = "checkbox"
             params.update({f"exclMOT_{mot}": 1 for mot in excluded_mots})
-        data = await self._request("XSLT_TRIP_REQUEST2", params)
-        return _as_list(data.get("trips"))
+        data, scheduled = await asyncio.gather(
+            self._request("XSLT_TRIP_REQUEST2", params),
+            # Gleiche Suche nach Sollfahrplan: nur darin stehen ausgefallene
+            # Fahrten noch (siehe _cancelled_trips).
+            self._request("XSLT_TRIP_REQUEST2", {**params, "useRealtime": 0}),
+            return_exceptions=True,
+        )
+        if isinstance(data, BaseException):
+            raise data
+        trips = _as_list(data.get("trips"))
+        if isinstance(scheduled, BaseException):
+            _LOGGER.warning("Sollfahrplan nicht abrufbar, Ausfälle fehlen ggf.: %s", scheduled)
+            return trips
+        cancelled = await self._cancelled_trips(_as_list(scheduled.get("trips")), trips)
+        if cancelled:
+            trips = sorted(trips + cancelled, key=_trip_departure)
+        return trips
+
+    async def _cancelled_trips(
+        self, scheduled: list[dict[str, Any]], realtime: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        """Findet ausgefallene Fahrten.
+
+        Die Echtzeit-Verbindungssuche lässt sie einfach weg. Fehlt eine Fahrt
+        des Sollfahrplans dort, wird an den Abfahrtshaltestellen ihrer Etappen
+        nachgesehen. Nur vom Abfahrtsmonitor bestätigte Ausfälle zählen - eine
+        Fahrt kann auch aus anderen Gründen fehlen (z.B. verpasster Anschluss).
+        """
+        if not realtime:
+            latest = None
+        else:
+            latest = max(_trip_departure(t) for t in realtime)
+        known = {_trip_key(t) for t in realtime}
+        missing = [
+            t
+            for t in scheduled
+            if _trip_key(t) not in known and (latest is None or _trip_departure(t) <= latest)
+        ][:MAX_CANCEL_CHECKS]
+
+        boards: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        result = []
+        for trip in missing:
+            found = False
+            for leg in _transit_legs(trip):
+                stop_id, number, planned = _leg_key(leg)
+                if not stop_id or not planned:
+                    continue
+                if (stop_id, planned) not in boards:
+                    boards[(stop_id, planned)] = await self._departures(stop_id, planned)
+                entry = next(
+                    (d for d in boards[(stop_id, planned)] if _is_departure(d, number, planned)), None
+                )
+                if entry is None or not _is_cancelled(_status_tokens(entry)):
+                    continue
+                found = True
+                leg["realtimeStatus"] = entry.get("realtimeStatus")
+                hints = (entry.get("servingLine") or {}).get("hints")
+                leg["hints"] = [{"infoText": h.get("content")} for h in _as_list(hints)]
+            if found:
+                result.append(trip)
+        return result
+
+    async def _departures(self, stop_id: str, planned: str) -> list[dict[str, Any]]:
+        """Abfahrtsmonitor einer Haltestelle ab der geplanten Zeit."""
+        when = datetime.fromisoformat(planned)
+        try:
+            data = await self._request(
+                "XSLT_DM_REQUEST",
+                {
+                    "type_dm": "stop",
+                    "name_dm": stop_id,
+                    "mode": "direct",
+                    "useRealtime": 1,
+                    "itdDate": when.strftime("%Y%m%d"),
+                    "itdTime": when.strftime("%H%M"),
+                    "limit": 40,
+                },
+            )
+        except VvsEfaError as err:
+            _LOGGER.warning("Abfahrtsmonitor nicht abrufbar: %s", err)
+            return []
+        return _as_list(data.get("departureList"))
+
+
+def _transit_legs(trip: dict[str, Any]) -> list[dict[str, Any]]:
+    return [leg for leg in _as_list(trip.get("legs")) if not _is_walking_leg(leg.get("mode") or {})]
+
+
+def _leg_key(leg: dict[str, Any]) -> tuple[str | None, str | None, str | None]:
+    """(Abfahrtshaltestelle, Liniennummer, geplante Abfahrt) einer Etappe."""
+    point = next((p for p in _as_list(leg.get("points")) if p.get("usage") == "departure"), {})
+    return (
+        (point.get("ref") or {}).get("id"),
+        (leg.get("mode") or {}).get("number"),
+        _point_datetime(point, realtime=False),
+    )
+
+
+def _trip_key(trip: dict[str, Any]) -> tuple:
+    return tuple(_leg_key(leg)[1:] for leg in _transit_legs(trip))
+
+
+def _trip_departure(trip: dict[str, Any]) -> str:
+    legs = _transit_legs(trip)
+    if not legs:
+        return ""
+    point = next((p for p in _as_list(legs[0].get("points")) if p.get("usage") == "departure"), {})
+    return _point_datetime(point, realtime=True) or _point_datetime(point, realtime=False) or ""
+
+
+def _is_departure(entry: dict[str, Any], number: str | None, planned: str) -> bool:
+    dt = entry.get("dateTime") or {}
+    try:
+        when = datetime(*(int(dt[k]) for k in ("year", "month", "day", "hour", "minute")))
+    except (KeyError, TypeError, ValueError):
+        return False
+    return (entry.get("servingLine") or {}).get("number") == number and when.isoformat() == planned
 
 
 def _point_datetime(point: dict[str, Any], *, realtime: bool) -> str | None:

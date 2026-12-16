@@ -133,7 +133,7 @@ setup (storage-mode dashboards). If your dashboard uses legacy YAML mode,
 add this manually to `ui-lovelace.yaml`:
 ```yaml
 resources:
-  - url: /vvs_verbindungen/ha-vvs-verbindungen-card.js?v=20
+  - url: /vvs_verbindungen/ha-vvs-verbindungen-card.js?v=21
     type: module
 ```
 
