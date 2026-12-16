@@ -193,6 +193,9 @@ class VvsEfaClient:
             "name_destination": destination_id,
             "itdTripDateTimeDepArr": "dep",
             "calcNumberOfTrips": results,
+            # Ohne diesen Parameter liefert EFA nur den Sollfahrplan: keine
+            # Verspätungen, Ausfälle oder Echtzeit-Hinweise.
+            "useRealtime": 1,
         }
         if departure is not None:
             params["itdDate"] = departure.strftime("%Y%m%d")
@@ -306,9 +309,7 @@ def _leg_summary(leg: dict[str, Any]) -> dict[str, Any]:
 
     tokens = _status_tokens(leg)
     cancelled = _is_cancelled(tokens)
-    realtime = "MONITORED" in tokens or (
-        _point_datetime(departure_point, realtime=True) is not None
-    )
+    realtime = cancelled or "MONITORED" in tokens
 
     return {
         "walking": False,
