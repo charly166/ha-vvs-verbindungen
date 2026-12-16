@@ -225,6 +225,48 @@ def _delay_minutes(planned: str | None, real: str | None) -> int:
         return 0
 
 
+def _status_tokens(leg: dict[str, Any]) -> set[str]:
+    """EFA liefert den Echtzeitstatus je nach Version als String, mit Leerzeichen
+    getrennt oder als Liste (z.B. "MONITORED", "TRIP_CANCELLED")."""
+    raw = leg.get("realtimeStatus")
+    if isinstance(raw, str):
+        raw = raw.replace(",", " ").split()
+    return {str(token).upper() for token in (raw or [])}
+
+
+def _is_cancelled(tokens: set[str]) -> bool:
+    return any("CANCELLED" in token for token in tokens)
+
+
+def _clean_text(text: Any, limit: int = 700) -> str:
+    cleaned = " ".join(str(text or "").replace("\xa0", " ").split())
+    return cleaned if len(cleaned) <= limit else cleaned[: limit - 1].rstrip() + "…"
+
+
+def _leg_notices(leg: dict[str, Any]) -> list[dict[str, Any]]:
+    """Störungsmeldungen einer Etappe: kurze Echtzeit-Hinweise ("hints") und
+    ausführliche Meldungen ("infos") mit Priorität."""
+    notices: list[dict[str, Any]] = []
+    hints = leg.get("hints")
+    for hint in _as_list(hints, "hint") if hints else []:
+        text = _clean_text(_fix_mojibake(hint.get("infoText")))
+        if text:
+            notices.append({"title": text, "text": "", "priority": "normal"})
+    for info in _as_list(leg.get("infos")):
+        body = info.get("infoText") if isinstance(info.get("infoText"), dict) else {}
+        title = _clean_text(_fix_mojibake(info.get("infoLinkText") or body.get("subtitle")), 200)
+        text = _clean_text(_fix_mojibake(body.get("content")))
+        if title or text:
+            notices.append(
+                {
+                    "title": title or text[:80],
+                    "text": text if text != title else "",
+                    "priority": str(info.get("priority") or "normal").lower(),
+                }
+            )
+    return notices
+
+
 def _is_walking_leg(mode: dict[str, Any]) -> bool:
     # Fußweg-Etappen (z.B. Umstieg zwischen zwei Bahnsteigen) haben zwar ein
     # "mode"-Objekt, aber weder Liniennamen noch -nummer.
@@ -262,8 +304,17 @@ def _leg_summary(leg: dict[str, Any]) -> dict[str, Any]:
     planned_arrival = _point_datetime(arrival_point, realtime=False)
     real_arrival = _point_datetime(arrival_point, realtime=True) or planned_arrival
 
+    tokens = _status_tokens(leg)
+    cancelled = _is_cancelled(tokens)
+    realtime = "MONITORED" in tokens or (
+        _point_datetime(departure_point, realtime=True) is not None
+    )
+
     return {
         "walking": False,
+        "cancelled": cancelled,
+        "realtime": realtime,
+        "notices": _leg_notices(leg),
         "line": mode.get("name") or mode.get("number"),
         "product": mode.get("product"),
         "direction": _fix_mojibake(mode.get("destination")),
@@ -295,7 +346,19 @@ def summarize_journey(trip: dict[str, Any]) -> dict[str, Any]:
         hours, minutes = duration.split(":")[:2]
         duration_minutes = int(hours) * 60 + int(minutes)
 
+    notices: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for leg in transit_legs:
+        for notice in leg.get("notices", []):
+            key = (notice["title"], notice["text"])
+            if key not in seen:
+                seen.add(key)
+                notices.append(notice)
+
     return {
+        "cancelled": any(leg.get("cancelled") for leg in transit_legs),
+        "realtime": any(leg.get("realtime") for leg in transit_legs),
+        "notices": notices,
         "line": first_leg.get("line"),
         "product": first_leg.get("product"),
         "direction": first_leg.get("direction"),

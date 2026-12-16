@@ -44,7 +44,27 @@ function formatTime(iso) {
 }
 
 function delayHtml(minutes) {
-  return minutes ? ` <span class="delay">+${minutes}</span>` : "";
+  if (!minutes) return "";
+  // Verspätung rot (+3), zu frühe Abfahrt/Ankunft grün (−2).
+  return minutes > 0
+    ? ` <span class="delay">+${minutes}</span>`
+    : ` <span class="early">\u2212${Math.abs(minutes)}</span>`;
+}
+
+function realtimeDot(realtime) {
+  return realtime
+    ? `<span class="rt-dot live" title="Echtzeitdaten"></span>`
+    : `<span class="rt-dot" title="Nur Fahrplan, keine Echtzeitdaten"></span>`;
+}
+
+function noticesHtml(notices) {
+  return (notices || [])
+    .map(
+      (n) => `<div class="notice ${n.priority === "high" ? "high" : ""}">
+        <strong>${escapeHtml(n.title)}</strong>${n.text ? `<div>${escapeHtml(n.text)}</div>` : ""}
+      </div>`
+    )
+    .join("");
 }
 
 // Kurzformen für die Anzeige: Das Verkehrsmittel steckt schon im Badge, und
@@ -166,6 +186,7 @@ class HaVvsVerbindungenCard extends HTMLElement {
     this._connections = this._connections || [];
     this._departureValue = this._departureValue || "";
     this._expandedRows = this._expandedRows || new Set();
+    this._noticeRows = this._noticeRows || new Set();
     this._originListOpen = this._originListOpen || false;
     // Verkehrsmittel-Auswahl: pro Strecke im Browser gemerkt (siehe _loadModes).
     const modesKey = this._storageKey();
@@ -303,6 +324,7 @@ class HaVvsVerbindungenCard extends HTMLElement {
     this._hasMore = false;
     this._page = 0;
     this._expandedRows = new Set();
+    this._noticeRows = new Set();
     await this._load(PAGE_SIZE);
   }
 
@@ -508,6 +530,8 @@ class HaVvsVerbindungenCard extends HTMLElement {
     this.shadowRoot.getElementById("later")?.addEventListener("click", () => this._later());
     this.shadowRoot.getElementById("earlier")?.addEventListener("click", () => this._earlier());
 
+    this._bindNoticeToggles();
+
     this.shadowRoot.querySelectorAll(".toggle-details").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = Number(btn.dataset.idx);
@@ -515,6 +539,20 @@ class HaVvsVerbindungenCard extends HTMLElement {
           this._expandedRows.delete(idx);
         } else {
           this._expandedRows.add(idx);
+        }
+        this._render();
+      });
+    });
+  }
+
+  _bindNoticeToggles() {
+    this.shadowRoot.querySelectorAll(".toggle-notices").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.idx);
+        if (this._noticeRows.has(idx)) {
+          this._noticeRows.delete(idx);
+        } else {
+          this._noticeRows.add(idx);
         }
         this._render();
       });
@@ -541,16 +579,24 @@ class HaVvsVerbindungenCard extends HTMLElement {
             ? `<button class="toggle-details" data-idx="${idx}">${c.transfers ?? legCount - 1} ${expanded ? "▲" : "▼"}</button>`
             : `${c.transfers ?? 0}`;
 
+        const notices = c.notices || [];
+        const noticesOpen = this._noticeRows.has(idx);
+        const noticeBtn = notices.length
+          ? ` <button class="toggle-notices" data-idx="${idx}" title="Meldungen (${notices.length})">\u26A0${notices.length > 1 ? notices.length : ""}</button>`
+          : "";
+        const cancelledTag = c.cancelled ? ` <span class="cancelled-tag">entf\u00e4llt</span>` : "";
+
         return `
-        <tr>
-          <td>${lineBadgeHtml(c.line, c.product)} ${escapeHtml(shortLine(c.line, c.product))}</td>
+        <tr class="${c.cancelled ? "cancelled" : ""}">
+          <td>${lineBadgeHtml(c.line, c.product)} ${escapeHtml(shortLine(c.line, c.product))}${cancelledTag}${noticeBtn}</td>
           <td>${escapeHtml(c.direction || "-")}</td>
-          <td>${formatTime(c.departure)}${delayHtml(c.delay_minutes)}</td>
+          <td>${realtimeDot(c.realtime)}${formatTime(c.departure)}${delayHtml(c.delay_minutes)}</td>
           <td>${platformHtml(c.platform, c.planned_platform)}</td>
           <td>${formatTime(c.arrival)}${delayHtml(c.arrival_delay_minutes)}</td>
           <td>${transfersCell}</td>
           <td>${c.duration_minutes != null ? `${c.duration_minutes} min` : "-"}</td>
         </tr>
+        ${noticesOpen ? `<tr class="details-row"><td colspan="7">${noticesHtml(notices)}</td></tr>` : ""}
         ${expanded ? `<tr class="details-row"><td colspan="7">${this._renderItinerary(c.legs || [])}</td></tr>` : ""}`;
       })
       .join("");
@@ -579,9 +625,10 @@ class HaVvsVerbindungenCard extends HTMLElement {
       }
       return `
         <div class="leg">
-          <div class="leg-line">${lineBadgeHtml(leg.line, leg.product)} <strong>${escapeHtml(shortLine(leg.line, leg.product))}</strong> Richtung ${escapeHtml(leg.direction || "-")}</div>
+          <div class="leg-line">${lineBadgeHtml(leg.line, leg.product)} <strong>${escapeHtml(shortLine(leg.line, leg.product))}</strong> Richtung ${escapeHtml(leg.direction || "-")}${leg.cancelled ? ` <span class="cancelled-tag">entf\u00e4llt</span>` : ""}</div>
           <div class="leg-stop">ab <strong>${escapeHtml(leg.departure_stop || "-")}</strong> ${formatTime(leg.departure)}${delayHtml(leg.delay_minutes)}${leg.departure_platform ? ` (${platformHtml(leg.departure_platform, leg.planned_departure_platform)})` : ""}</div>
           <div class="leg-stop">an <strong>${escapeHtml(leg.arrival_stop || "-")}</strong> ${formatTime(leg.arrival)}${delayHtml(leg.arrival_delay_minutes)}${leg.arrival_platform ? ` (${platformHtml(leg.arrival_platform, leg.planned_arrival_platform)})` : ""}</div>
+          ${noticesHtml(leg.notices)}
         </div>`;
     });
     return `<div class="itinerary">${steps.join("")}</div>`;
@@ -618,6 +665,15 @@ class HaVvsVerbindungenCard extends HTMLElement {
       th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--divider-color); font-size: 0.9em; }
       th { color: var(--secondary-text-color); font-weight: 500; }
       .delay { color: var(--error-color, #db4437); font-weight: 600; }
+      .early { color: var(--success-color, #43a047); font-weight: 600; }
+      tr.cancelled td { color: var(--secondary-text-color); }
+      tr.cancelled td:not(:last-child) { text-decoration: line-through; }
+      .cancelled-tag { display: inline-block; text-decoration: none; background: var(--error-color, #db4437); color: #fff; border-radius: 4px; padding: 0 6px; font-size: 0.75em; font-weight: 700; }
+      .rt-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: var(--disabled-color, #bdbdbd); vertical-align: middle; }
+      .rt-dot.live { background: var(--success-color, #43a047); }
+      .toggle-notices { background: none; border: none; color: var(--warning-color, #f9a825); padding: 0 2px; font: inherit; cursor: pointer; }
+      .notice { font-size: 0.85em; padding: 6px 8px; margin-top: 6px; border-left: 3px solid var(--warning-color, #f9a825); background: var(--secondary-background-color, rgba(0,0,0,0.04)); }
+      .notice.high { border-left-color: var(--error-color, #db4437); }
       .platform-changed { color: var(--error-color, #db4437); font-weight: 600; text-decoration: underline dotted; cursor: help; }
       .empty { color: var(--secondary-text-color); font-style: italic; }
       .error { color: var(--error-color, #db4437); }
